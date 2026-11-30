@@ -5,7 +5,7 @@ import type { Module } from "@prisma/client";
 import { X, ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { createRecurringTask, listCreditCards, updateRecurringTask } from "@/app/actions";
 import type { FinanceRecurring, PayMethod, TxType } from "../../../types";
-import { PAY_METHOD_LABEL } from "../../../types";
+import { PAY_METHOD_LABEL, metodosDoTipo } from "../../../types";
 import { moneyToInput, parseMoney } from "../format";
 import { MethodIcon } from "../ui";
 
@@ -104,7 +104,7 @@ export function RecurringModal({ isOpen, onClose, onSaved, initialData, modules 
               <button
                 key={t}
                 type="button"
-                onClick={() => setType(t)}
+                onClick={() => { setType(t); if (!metodosDoTipo(t).includes(method)) setMethod("PIX"); }}
                 className={`flex items-center justify-center gap-2 py-2 rounded-xl border text-xs font-bold font-mono cursor-pointer ${
                   type === t
                     ? t === "INCOME"
@@ -133,7 +133,7 @@ export function RecurringModal({ isOpen, onClose, onSaved, initialData, modules 
               </div>
             </div>
             <div>
-              <label className={labelCls}>Dia do vencimento</label>
+              <label className={labelCls}>{type === "INCOME" ? "Dia do recebimento" : "Dia do vencimento"}</label>
               <input type="number" min={1} max={31} value={dueDay} onChange={(e) => setDueDay(e.target.value)} className={inputCls} />
             </div>
           </div>
@@ -149,12 +149,12 @@ export function RecurringModal({ isOpen, onClose, onSaved, initialData, modules 
               </select>
             </div>
             <div>
-              <label className={labelCls}>Pagamento</label>
+              <label className={labelCls}>{type === "INCOME" ? "Recebimento" : "Pagamento"}</label>
               <div className="flex items-center gap-2">
                 <MethodIcon method={method} size={14} />
                 <select value={method} onChange={(e) => setMethod(e.target.value as PayMethod)} className={inputCls}>
-                  {Object.entries(PAY_METHOD_LABEL).map(([k, v]) => (
-                    <option key={k} value={k}>{v}</option>
+                  {metodosDoTipo(type).map((k) => (
+                    <option key={k} value={k}>{PAY_METHOD_LABEL[k]}</option>
                   ))}
                 </select>
               </div>

@@ -212,7 +212,10 @@ const handler = createMcpHandler(
           categoria: z.string().trim().min(1).max(60).describe("use o nome de um módulo de vida (veja listar_modulos)"),
           data: date.describe("vencimento ou data do gasto (AAAA-MM-DD); no cartão, a data da compra"),
           descricao: z.string().trim().min(1).max(200),
-          forma: z.enum(["pix", "boleto", "debito", "cartao"]).default("pix"),
+          forma: z
+            .enum(["pix", "boleto", "debito", "cartao", "transferencia", "dinheiro"])
+            .default("pix")
+            .describe("saída: pix, boleto, cartao, debito, transferencia ou dinheiro · entrada: pix, transferencia, dinheiro ou boleto"),
           ja_pago: z.boolean().optional().describe("força pago/recebido (true) ou em aberto (false)"),
           cartao: z.string().trim().max(40).optional().describe("nome do cartão quando forma = cartao (veja listar_cartoes); obrigatório se houver mais de um"),
         }),
