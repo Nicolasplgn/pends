@@ -13,6 +13,7 @@ import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YA
 import { getEuResumo } from "../../actions";
 import type { EuAviso, EuPrioridade, EuProjeto, EuResultado, EuStatusProjeto, KanbanColumn } from "../../types";
 import { isCardOverdue } from "../../types";
+import { LinkedInCard } from "./LinkedInCard";
 
 interface EuPanelProps {
   columns: KanbanColumn[];
@@ -363,6 +364,9 @@ export function EuPanel({ columns, projects, onFilterProject }: EuPanelProps) {
         </div>
       </div>
 
+      {/* LINKEDIN */}
+      <LinkedInCard li={d.linkedin} agora={agora} />
+
       {/* 4. RODAPÉ: GitHub · Claude Code · LinkedIn */}
       <div className="flex flex-col lg:flex-row lg:items-start gap-3 lg:gap-6 text-xs border-t border-slate-800/70 pt-3">
         <div className="min-w-0 flex-1">
@@ -398,7 +402,7 @@ export function EuPanel({ columns, projects, onFilterProject }: EuPanelProps) {
         <p className="flex items-center gap-1.5 text-slate-300 shrink-0">
           <Linkedin size={13} className="text-slate-400" /> LinkedIn:{" "}
           {d.linkedin ? (
-            <span className="text-slate-400" title={d.linkedin.titulo}>importado {haQuanto(d.linkedin.importado_em, agora)} · {d.linkedin.experiencias} experiências</span>
+            <span className="text-slate-400" title={d.linkedin.titulo}>importado {haQuanto(d.linkedin.importado_em, agora)} · {d.linkedin.experiencias_total} experiências</span>
           ) : (
             <span className="text-slate-500">não importado</span>
           )}
