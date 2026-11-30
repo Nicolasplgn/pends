@@ -2,8 +2,7 @@
 
 import type { ReactNode } from "react";
 import {
-  CheckCircle2, Circle, Pencil, Trash2, Kanban, Repeat, Layers, CreditCard, Zap, Barcode, Wallet, ExternalLink,
-} from "lucide-react";
+  CheckCircle2, Circle, Pencil, Trash2, Kanban, Repeat, Layers, CreditCard, Zap, Barcode, Wallet, ExternalLink, ArrowLeftRight, Banknote } from "lucide-react";
 import type { FinanceTx } from "../../types";
 import { PAY_METHOD_LABEL } from "../../types";
 import { brl, daysUntil, dueLabel, fmtDate } from "./format";
@@ -31,6 +30,8 @@ export function MethodIcon({ method, size = 11 }: { method: string; size?: numbe
   if (method === "CREDIT_CARD") return <CreditCard size={size} className="text-amber-400" />;
   if (method === "PIX") return <Zap size={size} className="text-cyan-400" />;
   if (method === "DEBIT") return <Wallet size={size} className="text-violet-400" />;
+  if (method === "TRANSFER") return <ArrowLeftRight size={size} className="text-sky-400" />;
+  if (method === "CASH") return <Banknote size={size} className="text-emerald-400" />;
   return <Barcode size={size} className="text-slate-400" />;
 }
 

@@ -4,7 +4,7 @@
 
 import { prisma } from "../prisma";
 import {
-  cardLimitWhere, spawnDueCardCharges, moveCardCore, createCardCore, createTransactionCore, getTodayOverviewCore, monthRange, round2, todayMidday,
+  cardLimitWhere, spawnDueCardCharges, moveCardCore, validarForma, createCardCore, createTransactionCore, getTodayOverviewCore, monthRange, round2, todayMidday,
   toggleCardCompletionCore, updateCardDetailsCore, type PayMethod, type TxType,
 } from "./core";
 
@@ -282,9 +282,10 @@ export async function listCreditCards() {
 
 export async function createTransactionFromTool(i: {
   valor: number; tipo: "entrada" | "saida"; categoria: string; data: string; descricao: string;
-  forma: "pix" | "boleto" | "debito" | "cartao"; ja_pago?: boolean; cartao?: string;
+  forma: "pix" | "boleto" | "debito" | "cartao" | "transferencia" | "dinheiro"; ja_pago?: boolean; cartao?: string;
 }) {
-  const method: PayMethod = { pix: "PIX", boleto: "BOLETO", debito: "DEBIT", cartao: "CREDIT_CARD" }[i.forma] as PayMethod;
+  const method: PayMethod = { pix: "PIX", boleto: "BOLETO", debito: "DEBIT", cartao: "CREDIT_CARD", transferencia: "TRANSFER", dinheiro: "CASH" }[i.forma] as PayMethod;
+  validarForma(i.tipo === "entrada" ? "INCOME" : "EXPENSE", method);
   const card = method === "CREDIT_CARD" ? await pickCreditCard(i.cartao) : null;
   // Mesma regra da tela: data de hoje/passada = pago; futura = a pagar; cartão = a pagar até pagar a fatura
   const today = new Date().toISOString().slice(0, 10);

@@ -13,7 +13,7 @@ import { invoiceDueDate, invoiceFor, invoiceClosingDate, monthKey } from "../lib
 import {
   CURRENT_USER, parseLocalDateToMidday, round2, safeYearMonth, monthRange, todayMidday,
   stripInstallmentSuffix, txInclude, spawnDueRoutines, placeOnInvoice, cardFor,
-  completeLinkedCard, payLinkedTransactions, cardLimitWhere, spawnDueCardCharges, moveCardCore,
+  completeLinkedCard, payLinkedTransactions, cardLimitWhere, spawnDueCardCharges, moveCardCore, validarForma,
   getModulesCore, createCardCore, toggleCardCompletionCore, updateCardDetailsCore, createTransactionCore, getTodayOverviewCore,
   type TxType, type PayMethod, type TxScope, type TransactionInput,
 } from "../lib/pends/core";
@@ -1306,6 +1306,7 @@ export async function updateTransaction(id: string, data: TransactionInput, scop
   const current = await prisma.transaction.findUnique({ where: { id } });
   if (!current) throw new Error("Lançamento não encontrado.");
 
+  validarForma(data.type, data.paymentMethod);
   const parsedDate = parseLocalDateToMidday(data.dueDate);
   const description = data.description.trim();
   const card = await cardFor(data);
@@ -1896,7 +1897,8 @@ export async function importTransactions(
       amount: round2(r.amount),
       type: r.type,
       category: r.category || "Geral",
-      paymentMethod: opts.paymentMethod,
+      // Entrada do extrato não é cartão/débito: vira transferência
+      paymentMethod: r.type === "INCOME" && (opts.paymentMethod === "CREDIT_CARD" || opts.paymentMethod === "DEBIT") ? "TRANSFER" : opts.paymentMethod,
       dueDate: fixedDue ?? parseLocalDateToMidday(r.date),
       paid: opts.paid,
       paidAt: opts.paid ? new Date() : null,

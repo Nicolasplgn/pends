@@ -53,7 +53,22 @@ export function parseOptionalDate(dateStr?: string | null): Date | null {
 
 export type TxType = "INCOME" | "EXPENSE";
 
-export type PayMethod = "PIX" | "BOLETO" | "CREDIT_CARD" | "DEBIT";
+export type PayMethod = "PIX" | "BOLETO" | "CREDIT_CARD" | "DEBIT" | "TRANSFER" | "CASH";
+
+const FORMAS_ENTRADA = ["PIX", "TRANSFER", "CASH", "BOLETO"];
+const FORMAS_SAIDA = ["PIX", "BOLETO", "CREDIT_CARD", "DEBIT", "TRANSFER", "CASH"];
+
+/** Entrada não entra no cartão nem no débito; valida a forma conforme o tipo. */
+export function validarForma(type: string, paymentMethod: string) {
+  const ok = type === "INCOME" ? FORMAS_ENTRADA : FORMAS_SAIDA;
+  if (!ok.includes(paymentMethod)) {
+    throw new Error(
+      type === "INCOME"
+        ? "Entrada é recebida por Pix, transferência, dinheiro ou boleto (cartão e débito são só para saídas)."
+        : "Forma de pagamento inválida."
+    );
+  }
+}
 
 export type TxScope = "one" | "future" | "all";
 
@@ -329,6 +344,7 @@ export async function createTransactionCore(
 ) {
   const description = data.description.trim();
   if (!description) throw new Error("Descrição obrigatória.");
+  validarForma(data.type, data.paymentMethod);
   if (!(data.amount > 0)) throw new Error("Valor precisa ser maior que zero.");
 
   const parsedDate = parseLocalDateToMidday(data.dueDate);

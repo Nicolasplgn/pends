@@ -6,7 +6,7 @@ import { X, ArrowDownRight, ArrowUpRight, Layers, CheckCircle2, Trash2, Kanban, 
 import { createTransaction, listCreditCards, updateTransaction, type TxScope } from "@/app/actions";
 import { invoiceDueDate, invoiceFor, invoiceLabel, monthKey, shiftMonthKey } from "@/lib/invoice";
 import type { FinanceTx, PayMethod, TxType } from "../../../types";
-import { PAY_METHOD_LABEL } from "../../../types";
+import { PAY_METHOD_LABEL, metodosDoTipo } from "../../../types";
 import { brl, moneyToInput, parseMoney, toInputDate, todayInputDate } from "../format";
 import { MethodIcon } from "../ui";
 
@@ -30,7 +30,6 @@ interface TransactionModalProps {
   onKanban?: (tx: FinanceTx) => void;
 }
 
-const METHODS: PayMethod[] = ["PIX", "BOLETO", "CREDIT_CARD", "DEBIT"];
 
 const inputCls =
   "w-full bg-[#050811] border border-slate-800 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-blue-500 transition-colors";
@@ -121,7 +120,9 @@ export function TransactionModal({ isOpen, onClose, onSaved, initialData, defaul
     return () => window.removeEventListener("keydown", onKey);
   }, [isOpen, onClose]);
 
-  const onCard = method === "CREDIT_CARD" && !!creditCardId;
+  const metodos = metodosDoTipo(type);
+  // Cartão só existe na saída
+  const onCard = type === "EXPENSE" && method === "CREDIT_CARD" && !!creditCardId;
   const selectedCard = cards.find((c) => c.id === creditCardId) ?? null;
   // Compra no cartão fica "a pagar" até pagar a fatura; o resto segue a data
   const autoPaid = onCard ? false : !!dueDate && dueDate <= todayInputDate();
@@ -216,6 +217,8 @@ export function TransactionModal({ isOpen, onClose, onSaved, initialData, defaul
                 type="button"
                 onClick={() => {
                   setType(t);
+                  // Troca de tipo: se a forma atual não vale para ele (ex.: cartão na entrada), volta para Pix
+                  if (!metodosDoTipo(t).includes(method)) setMethod("PIX");
                 }}
                 className={`flex items-center justify-center gap-2 py-2.5 rounded-xl border text-xs font-bold font-mono transition cursor-pointer ${
                   type === t
@@ -259,7 +262,9 @@ export function TransactionModal({ isOpen, onClose, onSaved, initialData, defaul
               </div>
             </div>
             <div>
-              <label className={labelCls}>{onCard ? "Data da compra" : isInstallment && !isEdit ? "1ª parcela em" : "Vencimento"}</label>
+              <label className={labelCls}>
+                {onCard ? "Data da compra" : isInstallment && !isEdit ? (type === "INCOME" ? "1º recebimento em" : "1ª parcela em") : type === "INCOME" ? "Data do recebimento" : "Vencimento"}
+              </label>
               <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className={`${inputCls} scheme-dark`} />
             </div>
           </div>
@@ -288,9 +293,9 @@ export function TransactionModal({ isOpen, onClose, onSaved, initialData, defaul
           </div>
 
           <div>
-            <label className={labelCls}>Forma de pagamento</label>
-            <div className="grid grid-cols-4 gap-1.5">
-              {METHODS.map((m) => (
+            <label className={labelCls}>{type === "INCOME" ? "Forma de recebimento" : "Forma de pagamento"}</label>
+            <div className={`grid gap-1.5 ${metodos.length > 4 ? "grid-cols-3" : "grid-cols-2 sm:grid-cols-4"}`}>
+              {metodos.map((m) => (
                 <button
                   key={m}
                   type="button"
@@ -303,7 +308,7 @@ export function TransactionModal({ isOpen, onClose, onSaved, initialData, defaul
                 </button>
               ))}
             </div>
-            {method === "CREDIT_CARD" && (
+            {type === "EXPENSE" && method === "CREDIT_CARD" && (
               <div className="mt-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-2.5 space-y-2">
                 {cards.length === 0 ? (
                   <p className="text-[11px] text-amber-300">
@@ -455,7 +460,7 @@ export function TransactionModal({ isOpen, onClose, onSaved, initialData, defaul
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               rows={2}
-              placeholder="Opcional: código de barras, chave pix, detalhe..."
+              placeholder={type === "INCOME" ? "Opcional: de quem veio, referência, detalhe..." : "Opcional: código de barras, chave pix, detalhe..."}
               className={`${inputCls} resize-none text-xs`}
             />
           </div>
