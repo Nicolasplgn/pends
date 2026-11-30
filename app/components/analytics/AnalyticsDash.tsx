@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import type { Module, Project } from "@prisma/client";
 import {
-  FileText, Layers, TrendingUp, Clock, AlertTriangle, Calendar, Circle, ShieldCheck, Zap, Activity, ArrowUpRight, Flame, CheckCircle2, Hourglass, Target, Network, AlertCircle
+  FileText, Layers, TrendingUp, Clock, AlertTriangle, Calendar, Circle, ShieldCheck, Zap, Activity, ArrowUpRight, Flame, CheckCircle2, Hourglass, Target, Network, AlertCircle, Gauge, UserRound
 } from "lucide-react";
 import { 
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, 
@@ -37,6 +37,14 @@ interface AnalyticsDashProps {
   onFilterProject?: (projectId: string) => void;
 }
 
+type AbaPainel = "resumo" | "modulos" | "pipeline" | "eu";
+const ABAS: { id: AbaPainel; label: string; icon: React.ReactNode }[] = [
+  { id: "resumo", label: "Resumo", icon: <Gauge size={14} /> },
+  { id: "modulos", label: "Módulos", icon: <Layers size={14} /> },
+  { id: "pipeline", label: "Pipeline", icon: <Network size={14} /> },
+  { id: "eu", label: "Eu", icon: <UserRound size={14} /> },
+];
+
 // Helper: Calcula a diferença exata em dias
 function getDaysDifference(targetDate: Date | string | null | undefined, fromDate: Date = new Date()): number | null {
   if (!targetDate) return null;
@@ -66,6 +74,18 @@ export function AnalyticsDash({
   onFilterProject,
 }: AnalyticsDashProps) {
   const [showReportModal, setShowReportModal] = useState(false);
+  // Aba do painel, lembrada entre visitas
+  const [aba, setAba] = useState<AbaPainel>(() => {
+    try {
+      const v = typeof window !== "undefined" ? localStorage.getItem("pends:painelAba") : null;
+      if (v && ABAS.some((a) => a.id === v)) return v as AbaPainel;
+    } catch {}
+    return "resumo";
+  });
+  const trocarAba = (a: AbaPainel) => {
+    setAba(a);
+    try { localStorage.setItem("pends:painelAba", a); } catch {}
+  };
   const [agendaFilter, setAgendaFilter] = useState<"urgent" | "overdue" | "all">("urgent");
 
   // ==========================================
@@ -275,6 +295,27 @@ export function AnalyticsDash({
         </div>
       </div>
 
+      {/* ABAS DO PAINEL */}
+      <div role="tablist" aria-label="Seções do painel" className="flex gap-1 overflow-x-auto bg-[#0b101f] border border-slate-800/90 rounded-2xl p-1 [scrollbar-width:none]">
+        {ABAS.map((a) => (
+          <button
+            key={a.id}
+            type="button"
+            role="tab"
+            aria-selected={aba === a.id}
+            onClick={() => trocarAba(a.id)}
+            className={`flex-1 min-w-max inline-flex items-center justify-center gap-2 px-3 sm:px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer transition-colors ${
+              aba === a.id ? "bg-slate-800 text-white shadow" : "text-slate-400 hover:text-white hover:bg-slate-800/50"
+            }`}
+          >
+            {a.icon}
+            {a.label}
+          </button>
+        ))}
+      </div>
+
+      {aba === "resumo" && (
+        <>
       {/* BLOCO 1: SUPER KPIS DE SAÚDE DO NEGÓCIO */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         
@@ -349,8 +390,11 @@ export function AnalyticsDash({
 
       {/* PULSO: DINHEIRO + PENDÊNCIAS MÊS A MÊS */}
       <PulseChart finance={finance} columns={columns} selectedMonth={selectedMonth} selectedYear={selectedYear} />
+        </>
+      )}
 
       {/* PAINEL MODULAR (veio da Visão Neural) */}
+      {aba === "modulos" && (
       <ModulesPanel
         modules={modules}
         columns={columns}
@@ -359,10 +403,13 @@ export function AnalyticsDash({
         onCardClick={onCardClick}
         onGoToPipeline={onGoToPipeline}
       />
+      )}
 
-      {/* CONECTOR PESSOAL "EU": PC, projetos e avisos */}
-      <EuPanel columns={columns} projects={projects} onFilterProject={(id) => onFilterProject?.(id)} />
+      {/* CONECTOR PESSOAL "EU": PC, projetos, avisos e LinkedIn */}
+      {aba === "eu" && <EuPanel columns={columns} projects={projects} onFilterProject={(id) => onFilterProject?.(id)} />}
 
+      {aba === "pipeline" && (
+        <>
       {/* BLOCO 2: TOPOGRAFIA DO PIPELINE E MATRIZ DE PRIORIDADE */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         
@@ -765,6 +812,8 @@ export function AnalyticsDash({
 
       </div>
 
+        </>
+      )}
     </div>
   );
 }
