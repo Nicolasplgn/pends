@@ -45,7 +45,33 @@ export interface EuResumo {
   semana: { periodo: string; por_dia: Record<string, string> };
   github: { login: string; repos: number; prs_abertos: { repo: string; numero: number; titulo: string; url: string }[] } | null;
   claude_code: { skills: number; agentes: number; conectores: string[] } | null;
-  linkedin: { titulo: string; experiencias: number; importado_em: string } | null;
+  linkedin: EuLinkedin | null;
+}
+
+export interface EuLinkedinExperiencia {
+  empresa: string;
+  cargo: string;
+  descricao: string | null;
+  local: string | null;
+  /** em inglês, ex.: "May 2025" */
+  inicio: string | null;
+  /** "atual" no emprego atual */
+  fim: string | null;
+}
+
+export interface EuLinkedin {
+  nome: string;
+  titulo: string;
+  resumo: string | null;
+  local: string | null;
+  setor: string | null;
+  importado_em: string;
+  experiencias_total: number;
+  experiencias: EuLinkedinExperiencia[];
+  formacao: { escola: string; curso: string | null; inicio: string | null; fim: string | null }[];
+  competencias: string[];
+  certificacoes: { nome: string; emissor: string | null; inicio: string | null; fim: string | null; url: string | null }[];
+  idiomas: { nome: string; nivel: string | null }[];
 }
 
 /** O que a seção do Analytics recebe: nunca lança erro, sempre um estado. */

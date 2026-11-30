@@ -5,7 +5,7 @@
 
 import { unstable_cache } from "next/cache";
 import { getVercelOidcToken } from "@vercel/oidc";
-import type { EuResultado, EuResumo } from "../app/types/eu";
+import type { EuLinkedin, EuResultado, EuResumo } from "../app/types/eu";
 
 const EU_URL = "https://eu-mcp.vercel.app/api/resumo";
 const TIMEOUT_MS = 5000;
@@ -23,6 +23,28 @@ async function tokenOidc() {
   }
 }
 
+/** LinkedIn: listas sempre como array (a tela não quebra se faltar algo). */
+function normalizarLinkedin(raw: unknown): EuLinkedin | null {
+  if (!raw || typeof raw !== "object") return null;
+  const l = raw as Partial<EuLinkedin>;
+  const arr = <T,>(v: unknown) => (Array.isArray(v) ? (v as T[]) : []);
+  const experiencias = arr<EuLinkedin["experiencias"][number]>(l.experiencias);
+  return {
+    nome: l.nome ?? "",
+    titulo: l.titulo ?? "",
+    resumo: l.resumo ?? null,
+    local: l.local ?? null,
+    setor: l.setor ?? null,
+    importado_em: l.importado_em ?? "",
+    experiencias_total: typeof l.experiencias_total === "number" ? l.experiencias_total : experiencias.length,
+    experiencias,
+    formacao: arr(l.formacao),
+    competencias: arr<string>(l.competencias).filter((c) => typeof c === "string"),
+    certificacoes: arr(l.certificacoes),
+    idiomas: arr(l.idiomas),
+  };
+}
+
 /** Confere o mínimo do formato para a tela não quebrar com uma resposta inesperada. */
 function normalizar(raw: unknown): EuResumo {
   const r = (raw ?? {}) as Partial<EuResumo>;
@@ -36,7 +58,7 @@ function normalizar(raw: unknown): EuResumo {
     semana: r.semana && typeof r.semana === "object" ? { periodo: r.semana.periodo ?? "", por_dia: r.semana.por_dia ?? {} } : { periodo: "", por_dia: {} },
     github: r.github ?? null,
     claude_code: r.claude_code ?? null,
-    linkedin: r.linkedin ?? null,
+    linkedin: normalizarLinkedin(r.linkedin),
   };
 }
 
