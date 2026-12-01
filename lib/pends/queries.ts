@@ -4,7 +4,7 @@
 
 import { prisma } from "../prisma";
 import {
-  cardLimitWhere, spawnDueCardCharges, moveCardCore, validarForma, createCardCore, createTransactionCore, getTodayOverviewCore, monthRange, round2, todayMidday,
+  cardLimitWhere, spawnDueCardCharges, moveCardCore, validarForma, deleteTransactionCore, createCardCore, createTransactionCore, getTodayOverviewCore, monthRange, round2, todayMidday,
   toggleCardCompletionCore, updateCardDetailsCore, type PayMethod, type TxType,
 } from "./core";
 
@@ -398,4 +398,77 @@ export async function daySummary() {
     if (bucket(t.dueDate)) out.aReceber.push({ descricao: t.description, valor: round2(t.amount), previsto: iso(t.dueDate) });
   }
   return out;
+}
+
+// ---------- LANÇAMENTOS (listar e apagar) ----------
+
+const FORMA_TXT: Record<string, string> = {
+  PIX: "pix", BOLETO: "boleto", CREDIT_CARD: "cartao", DEBIT: "debito", TRANSFER: "transferencia", CASH: "dinheiro",
+};
+
+type TxVista = {
+  id: string; description: string; amount: number; type: string; paymentMethod: string; category: string;
+  dueDate: Date; paid: boolean; isInstallment: boolean; installmentCurrent: number | null; installmentTotal: number | null;
+  recurringTaskId: string | null; creditCard: { name: string } | null;
+};
+
+function txView(t: TxVista) {
+  return {
+    id: t.id.slice(0, 8),
+    descricao: t.description,
+    valor: round2(t.amount),
+    tipo: t.type === "INCOME" ? "entrada" : "saida",
+    forma: FORMA_TXT[t.paymentMethod] ?? t.paymentMethod,
+    ...(t.creditCard ? { cartao: t.creditCard.name } : {}),
+    categoria: t.category,
+    data: iso(t.dueDate),
+    situacao: t.paid ? (t.type === "INCOME" ? "recebido" : "pago") : t.type === "INCOME" ? "a receber" : "a pagar",
+    ...(t.isInstallment && t.installmentTotal ? { parcela: `${t.installmentCurrent}/${t.installmentTotal}` } : {}),
+    ...(t.recurringTaskId ? { contaFixa: true } : {}),
+  };
+}
+
+const txSelect = {
+  id: true, description: true, amount: true, type: true, paymentMethod: true, category: true, dueDate: true, paid: true,
+  isInstallment: true, installmentCurrent: true, installmentTotal: true, recurringTaskId: true,
+  creditCard: { select: { name: true } },
+} as const;
+
+export async function listTransactionsFromTool(f: { de?: string; ate?: string; texto?: string; tipo?: "entrada" | "saida"; valor?: number; limite: number }) {
+  const now = new Date();
+  const padrao = monthRange(now.getFullYear(), now.getMonth());
+  const where: Record<string, unknown> = {
+    dueDate: { gte: f.de ? new Date(`${f.de}T00:00:00Z`) : padrao.start, lte: f.ate ? new Date(`${f.ate}T23:59:59Z`) : padrao.end },
+  };
+  if (f.tipo) where.type = f.tipo === "entrada" ? "INCOME" : "EXPENSE";
+  if (f.texto?.trim()) where.description = { contains: f.texto.trim(), mode: "insensitive" };
+  if (f.valor) where.amount = { gte: f.valor - 0.005, lte: f.valor + 0.005 };
+  const [rows, total] = await Promise.all([
+    prisma.transaction.findMany({ where, select: txSelect, orderBy: [{ dueDate: "asc" }, { createdAt: "asc" }], take: f.limite }),
+    prisma.transaction.count({ where }),
+  ]);
+  return { total, mostrando: rows.length, lancamentos: rows.map(txView) };
+}
+
+async function resolveTxRef(ref: string) {
+  const clean = ref.trim().replace(/^#/, "").toLowerCase();
+  if (!/^[0-9a-f-]{6,36}$/.test(clean)) throw new Error("Id de lançamento inválido.");
+  const found = await prisma.transaction.findMany({ where: { id: { startsWith: clean } }, select: { id: true }, take: 2 });
+  if (found.length === 0) throw new Error("Lançamento não encontrado.");
+  if (found.length > 1) throw new Error("Id ambíguo: use mais caracteres.");
+  return found[0].id;
+}
+
+/** Apaga de verdade (sem lixeira). Devolve o que foi apagado, para confirmar ao usuário. */
+export async function deleteTransactionFromTool(ref: string, escopo: "este" | "este_e_proximos" | "todas_parcelas") {
+  const id = await resolveTxRef(ref);
+  const t = await prisma.transaction.findUnique({ where: { id }, select: txSelect });
+  if (!t) throw new Error("Lançamento não encontrado.");
+  const scope = escopo === "todas_parcelas" ? "all" : escopo === "este_e_proximos" ? "future" : "one";
+  const apagados = await deleteTransactionCore(id, scope);
+  return {
+    apagados,
+    lancamento: txView(t),
+    ...(t.recurringTaskId ? { aviso: "Era de uma conta fixa: a conta fixa continua ativa e lança de novo nos próximos meses." } : {}),
+  };
 }

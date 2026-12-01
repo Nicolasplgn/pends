@@ -571,3 +571,27 @@ export async function moveCardCore(cardId: string, newColumnId: string, user: st
   if (isNowCompleted && !card.completed) await payLinkedTransactions(cardId);
   return true;
 }
+
+/**
+ * Apaga um lançamento (ou parcelas do mesmo parcelamento). Mesma regra do app.
+ * scope: "one" só este · "future" este e os seguintes · "all" todas as parcelas.
+ * Devolve quantos foram apagados.
+ */
+export async function deleteTransactionCore(id: string, scope: "one" | "future" | "all" = "one") {
+  const item = await prisma.transaction.findUnique({
+    where: { id },
+    select: { installmentId: true, isInstallment: true, installmentCurrent: true },
+  });
+  if (!item) return 0;
+  if (scope !== "one" && item.isInstallment && item.installmentId) {
+    const r = await prisma.transaction.deleteMany({
+      where: {
+        installmentId: item.installmentId,
+        ...(scope === "future" ? { installmentCurrent: { gte: item.installmentCurrent ?? 0 } } : {}),
+      },
+    });
+    return r.count;
+  }
+  await prisma.transaction.delete({ where: { id } });
+  return 1;
+}
