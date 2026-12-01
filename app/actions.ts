@@ -13,7 +13,7 @@ import { invoiceDueDate, invoiceFor, invoiceClosingDate, monthKey } from "../lib
 import {
   CURRENT_USER, parseLocalDateToMidday, round2, safeYearMonth, monthRange, todayMidday,
   stripInstallmentSuffix, txInclude, spawnDueRoutines, placeOnInvoice, cardFor,
-  completeLinkedCard, payLinkedTransactions, cardLimitWhere, spawnDueCardCharges, moveCardCore, validarForma,
+  completeLinkedCard, payLinkedTransactions, cardLimitWhere, spawnDueCardCharges, moveCardCore, validarForma, deleteTransactionCore,
   getModulesCore, createCardCore, toggleCardCompletionCore, updateCardDetailsCore, createTransactionCore, getTodayOverviewCore,
   type TxType, type PayMethod, type TxScope, type TransactionInput,
 } from "../lib/pends/core";
@@ -1460,23 +1460,8 @@ export async function setTransactionsPaid(ids: string[], paid: boolean) {
 export async function deleteTransaction(id: string, scope: TxScope | boolean = "one") {
   await requireAuth();
   const normalized: TxScope = scope === true ? "all" : scope === false ? "one" : scope;
-  const item = await prisma.transaction.findUnique({
-    where: { id },
-    select: { installmentId: true, isInstallment: true, installmentCurrent: true },
-  });
-  if (!item) return { success: false };
-
-  if (normalized !== "one" && item.isInstallment && item.installmentId) {
-    await prisma.transaction.deleteMany({
-      where: {
-        installmentId: item.installmentId,
-        ...(normalized === "future" ? { installmentCurrent: { gte: item.installmentCurrent ?? 0 } } : {}),
-      },
-    });
-  } else {
-    await prisma.transaction.delete({ where: { id } });
-  }
-
+  const n = await deleteTransactionCore(id, normalized);
+  if (n === 0) return { success: false };
   revalidatePath("/");
   return { success: true };
 }
