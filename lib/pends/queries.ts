@@ -4,7 +4,7 @@
 
 import { prisma } from "../prisma";
 import {
-  cardLimitWhere, spawnDueCardCharges, moveCardCore, validarForma, deleteTransactionCore, createCardCore, createTransactionCore, getTodayOverviewCore, monthRange, round2, todayMidday,
+  cardLimitWhere, completeLinkedCard, spawnDueCardCharges, moveCardCore, validarForma, deleteTransactionCore, createCardCore, createTransactionCore, getTodayOverviewCore, monthRange, round2, todayMidday,
   toggleCardCompletionCore, updateCardDetailsCore, type PayMethod, type TxType,
 } from "./core";
 
@@ -457,6 +457,50 @@ async function resolveTxRef(ref: string) {
   if (found.length === 0) throw new Error("Lançamento não encontrado.");
   if (found.length > 1) throw new Error("Id ambíguo: use mais caracteres.");
   return found[0].id;
+}
+
+/** Dá baixa (ou reabre) um lançamento. Pagar uma conta ligada a pendência conclui a pendência, como no app. */
+export async function setTransactionPaidFromTool(ref: string, pago: boolean) {
+  const id = await resolveTxRef(ref);
+  const t = await prisma.transaction.findUnique({ where: { id }, select: { ...txSelect, cardId: true } });
+  if (!t) throw new Error("Lançamento não encontrado.");
+  if (t.paid !== pago) {
+    await prisma.transaction.update({ where: { id }, data: { paid: pago, paidAt: pago ? new Date() : null } });
+    if (pago && t.cardId) await completeLinkedCard(t.cardId);
+  }
+  return {
+    lancamento: txView({ ...t, paid: pago }),
+    ...(t.paid === pago ? { aviso: `Já estava ${pago ? "pago" : "em aberto"}.` } : {}),
+    ...(t.creditCard && pago ? { dica: "É uma compra no cartão: para quitar a fatura inteira use pagar_fatura." } : {}),
+  };
+}
+
+/** Paga a fatura inteira de um cartão. Sem `mes`, paga a fatura em aberto mais antiga. */
+export async function payInvoiceFromTool(cartao: string | undefined, mes?: string) {
+  const card = await pickCreditCard(cartao);
+  let invoiceMonth = mes;
+  if (!invoiceMonth) {
+    const oldest = await prisma.transaction.findFirst({
+      where: { creditCardId: card.id, paid: false, invoiceMonth: { not: null } },
+      orderBy: { dueDate: "asc" },
+      select: { invoiceMonth: true },
+    });
+    if (!oldest?.invoiceMonth) return { cartao: card.name, aviso: "Nenhuma fatura em aberto neste cartão." };
+    invoiceMonth = oldest.invoiceMonth;
+  }
+  const where = { creditCardId: card.id, invoiceMonth, paid: false };
+  const abertos = await prisma.transaction.findMany({ where, select: { amount: true, type: true, cardId: true, dueDate: true } });
+  if (abertos.length === 0) return { cartao: card.name, fatura: invoiceMonth, aviso: "Essa fatura não tem nada em aberto." };
+  await prisma.transaction.updateMany({ where, data: { paid: true, paidAt: new Date() } });
+  for (const a of abertos) if (a.cardId) await completeLinkedCard(a.cardId);
+  const total = abertos.reduce((s, a) => s + (a.type === "INCOME" ? -a.amount : a.amount), 0);
+  return {
+    cartao: card.name,
+    fatura: invoiceMonth,
+    vencimento: iso(abertos[0].dueDate),
+    lancamentosPagos: abertos.length,
+    totalPago: round2(total),
+  };
 }
 
 /** Apaga de verdade (sem lixeira). Devolve o que foi apagado, para confirmar ao usuário. */
