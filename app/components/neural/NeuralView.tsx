@@ -23,8 +23,11 @@ export function NeuralView({ modules, columns, onSelectModule, onCardClick }: Ne
           </div>
           <h2 className="text-lg font-black tracking-tight text-white">Constelação das pendências</h2>
         </div>
-        <p className="text-[11px] text-slate-500 font-mono">
+        <p className="hidden sm:block text-[11px] text-slate-500 font-mono">
           Arraste para mover · roda/pinça para zoom · clique numa pendência para abrir · clique num módulo para focar
+        </p>
+        <p className="sm:hidden text-[11px] text-slate-500 font-mono">
+          Toque para ver · toque de novo para abrir · pinça ou toque duplo para zoom
         </p>
       </div>
       <NeuralGraph modules={modules} columns={columns} onCardClick={onCardClick} onOpenModule={onSelectModule} />

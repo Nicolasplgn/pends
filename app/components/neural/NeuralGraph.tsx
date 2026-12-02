@@ -266,7 +266,7 @@ export function NeuralGraph({ modules, columns, onCardClick, onOpenModule }: Neu
       minX = Math.min(minX, b.x); maxX = Math.max(maxX, b.x);
       minY = Math.min(minY, b.y); maxY = Math.max(maxY, b.y);
     }
-    const pad = 80;
+    const pad = size.w < 640 ? 36 : 80;
     const k = Math.max(0.25, Math.min(1.3, Math.min(size.w / (maxX - minX + pad * 2), size.h / (maxY - minY + pad * 2))));
     view.current = { k, x: size.w / 2 - ((minX + maxX) / 2) * k, y: size.h / 2 - ((minY + maxY) / 2) * k };
     publish();
@@ -323,9 +323,11 @@ export function NeuralGraph({ modules, columns, onCardClick, onOpenModule }: Neu
     return () => svg.removeEventListener("wheel", onWheel);
   }, [zoomAt]);
 
-  const drag = useRef<{ mode: "node" | "pan"; id?: string; sx: number; sy: number; moved: boolean; vx: number; vy: number } | null>(null);
+  type Drag = { mode: "node" | "pan"; id?: string; sx: number; sy: number; moved: boolean; vx: number; vy: number; touch: boolean };
+  const drag = useRef<Drag | null>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinch = useRef<{ d: number } | null>(null);
+  const lastTap = useRef<{ t: number; x: number; y: number } | null>(null);
 
   const local = (e: React.PointerEvent) => {
     const rect = svgRef.current!.getBoundingClientRect();
@@ -334,16 +336,19 @@ export function NeuralGraph({ modules, columns, onCardClick, onOpenModule }: Neu
 
   const onPointerDown = (e: React.PointerEvent, id?: string) => {
     e.stopPropagation();
-    svgRef.current?.setPointerCapture(e.pointerId);
+    try { svgRef.current?.setPointerCapture(e.pointerId); } catch { /* ponteiro já solto */ }
     const p = local(e);
     pointers.current.set(e.pointerId, p);
-    if (pointers.current.size === 2) {
+    if (pointers.current.size >= 2) {
+      // Segundo dedo: vira pinça. Solta o nó que o primeiro dedo segurava.
+      const dg = drag.current;
+      if (dg?.id) { const b = bodies.current.get(dg.id); if (b) b.pinned = false; }
       const [a, b] = [...pointers.current.values()];
-      pinch.current = { d: Math.hypot(a.x - b.x, a.y - b.y) };
+      pinch.current = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1 };
       drag.current = null;
       return;
     }
-    drag.current = { mode: id ? "node" : "pan", id, sx: p.x, sy: p.y, moved: false, vx: view.current.x, vy: view.current.y };
+    drag.current = { mode: id ? "node" : "pan", id, sx: p.x, sy: p.y, moved: false, vx: view.current.x, vy: view.current.y, touch: e.pointerType !== "mouse" };
     if (id) {
       const b = bodies.current.get(id);
       if (b) b.pinned = true;
@@ -362,7 +367,9 @@ export function NeuralGraph({ modules, columns, onCardClick, onOpenModule }: Neu
     }
     const dg = drag.current;
     if (!dg) return;
-    if (Math.hypot(p.x - dg.sx, p.y - dg.sy) > 4) dg.moved = true;
+    // No dedo, um tremidinho não conta como arrastar
+    if (Math.hypot(p.x - dg.sx, p.y - dg.sy) > (dg.touch ? 10 : 4)) dg.moved = true;
+    if (!dg.moved) return;
     if (dg.mode === "pan") {
       view.current = { ...view.current, x: dg.vx + (p.x - dg.sx), y: dg.vy + (p.y - dg.sy) };
       publish();
@@ -378,7 +385,15 @@ export function NeuralGraph({ modules, columns, onCardClick, onOpenModule }: Neu
 
   const onPointerUp = (e: React.PointerEvent) => {
     pointers.current.delete(e.pointerId);
-    if (pointers.current.size < 2) pinch.current = null;
+    if (pinch.current) {
+      if (pointers.current.size < 2) pinch.current = null;
+      // Saiu um dedo da pinça: o que ficou continua arrastando a tela (sem virar toque)
+      if (pointers.current.size === 1) {
+        const [p] = [...pointers.current.values()];
+        drag.current = { mode: "pan", sx: p.x, sy: p.y, moved: true, vx: view.current.x, vy: view.current.y, touch: true };
+      }
+      return;
+    }
     const dg = drag.current;
     drag.current = null;
     if (!dg) return;
@@ -387,12 +402,25 @@ export function NeuralGraph({ modules, columns, onCardClick, onOpenModule }: Neu
       if (b) b.pinned = false;
     }
     if (dg.moved) return;
-    // Clique (sem arrastar)
-    if (!dg.id) { setFocusId(null); return; }
+    const p = local(e);
+    // Toque (sem arrastar) no fundo: limpa a seleção; toque duplo aproxima ali
+    if (!dg.id) {
+      const lt = lastTap.current;
+      if (dg.touch && lt && e.timeStamp - lt.t < 320 && Math.hypot(p.x - lt.x, p.y - lt.y) < 30) {
+        zoomAt(p.x, p.y, 1.8);
+        lastTap.current = null;
+        return;
+      }
+      lastTap.current = { t: e.timeStamp, x: p.x, y: p.y };
+      setFocusId(null);
+      return;
+    }
     const n = nodeById.get(dg.id);
     if (!n) return;
-    if (n.kind === "card" && n.card) onCardClick?.(n.card.id);
-    else setFocusId((cur) => (cur === n.id ? null : n.id));
+    // Mouse: clique abre a pendência direto (a ficha já apareceu no hover).
+    // Dedo: 1º toque seleciona e mostra a ficha embaixo; tocar de novo abre.
+    if (n.kind === "card" && n.card && (!dg.touch || focusId === n.id)) onCardClick?.(n.card.id);
+    else setFocusId((cur) => (cur === n.id && n.kind !== "card" ? null : n.id));
   };
 
   // ---------------- Destaques ----------------
@@ -427,6 +455,8 @@ export function NeuralGraph({ modules, columns, onCardClick, onOpenModule }: Neu
   const pos = snap.pos;
   const showAllLabels = v.k >= 1.7;
   const hovered = hoverId ? nodeById.get(hoverId) : null;
+  const focused = focusId ? nodeById.get(focusId) ?? null : null;
+  const focusedLinks = focusId ? [...(neighbors.get(focusId) ?? [])].filter((id) => id.startsWith("c:")).length : 0;
   const hb = hoverId ? pos.get(hoverId) : null;
 
   const edgeColor = (e: GEdge) =>
@@ -436,7 +466,7 @@ export function NeuralGraph({ modules, columns, onCardClick, onOpenModule }: Neu
     <button
       type="button"
       onClick={() => set(!on)}
-      className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold border transition-colors cursor-pointer ${
+      className={`shrink-0 px-2.5 py-1.5 sm:py-1 rounded-lg text-[11px] font-mono font-bold border transition-colors cursor-pointer ${
         on ? "bg-slate-800 text-white border-slate-600" : "text-slate-500 border-slate-800 hover:text-slate-300"
       }`}
       aria-pressed={on}
@@ -515,10 +545,12 @@ export function NeuralGraph({ modules, columns, onCardClick, onOpenModule }: Neu
                 opacity={dim ? 0.12 : 1}
                 className="cursor-pointer"
                 onPointerDown={(e) => onPointerDown(e, n.id)}
-                onPointerEnter={() => setHoverId(n.id)}
+                onPointerEnter={(e) => { if (e.pointerType === "mouse") setHoverId(n.id); }}
                 onPointerLeave={() => setHoverId((h) => (h === n.id ? null : h))}
                 onDoubleClick={() => { if (n.kind === "module" && n.refId) onOpenModule?.(n.refId); }}
               >
+                {/* Área de toque maior que o desenho (dedo não acerta bolinha de 6px) */}
+                <circle r={Math.min(30, Math.max(n.r + 4, 16 / v.k))} fill="transparent" />
                 {n.kind === "card" && (
                   <>
                     {ring && <circle r={n.r + 4} fill="none" stroke={ring} strokeWidth={1.5} opacity={0.9} filter="url(#ng-glow)" />}
@@ -611,7 +643,7 @@ export function NeuralGraph({ modules, columns, onCardClick, onOpenModule }: Neu
             </button>
           )}
         </div>
-        <div className="pointer-events-auto flex flex-wrap items-center gap-1.5 bg-[#0b101f]/90 backdrop-blur border border-slate-800 rounded-xl p-1.5">
+        <div className="pointer-events-auto flex items-center gap-1.5 bg-[#0b101f]/90 backdrop-blur border border-slate-800 rounded-xl p-1.5 max-w-full overflow-x-auto [scrollbar-width:none]">
           {toggle("Módulos", showModules, setShowModules)}
           {toggle("Projetos", showProjects, setShowProjects)}
           {toggle("Pessoas", showPeople, setShowPeople)}
@@ -649,17 +681,75 @@ export function NeuralGraph({ modules, columns, onCardClick, onOpenModule }: Neu
         ))}
       </div>
 
-      {focusId && nodeById.get(focusId) && (
-        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-10 bg-[#0b101f]/95 border border-slate-700 rounded-xl px-3 py-1.5 text-[11px] font-mono text-slate-300 flex items-center gap-2">
-          Foco: <b className="text-white">{nodeById.get(focusId)!.label}</b>
-          {nodeById.get(focusId)!.kind === "module" && onOpenModule && (
-            <button type="button" onClick={() => onOpenModule(nodeById.get(focusId)!.refId!)} className="text-blue-400 hover:text-blue-300 cursor-pointer">
-              abrir no pipeline →
+      {/* Selecionado: ficha embaixo (no celular é o que substitui o hover) */}
+      {focused && (
+        <div className="absolute z-20 bottom-3 left-3 right-14 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-[380px] bg-[#0b101f]/95 backdrop-blur border border-slate-700 rounded-2xl p-3 shadow-2xl">
+          <div className="flex items-start gap-2">
+            <span
+              className={`mt-1 w-2.5 h-2.5 shrink-0 ${focused.kind === "project" ? "rotate-45" : "rounded-full"}`}
+              style={{ backgroundColor: focused.kind === "person" ? "#cbd5e1" : focused.color }}
+            />
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-bold text-white leading-snug line-clamp-2">
+                {focused.kind === "person" ? `@${focused.label}` : focused.label}
+              </div>
+              {focused.kind === "card" && focused.card ? (
+                <>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5 text-[10px] font-mono">
+                    <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">{focused.card.columnTitle}</span>
+                    <span className={`px-1.5 py-0.5 rounded ${focused.card.priority === "Urgente" ? "bg-red-500/20 text-red-300" : focused.card.priority === "Alta" ? "bg-amber-500/20 text-amber-300" : "bg-slate-800 text-slate-400"}`}>
+                      {focused.card.priority}
+                    </span>
+                    {focused.card.dueDate && (
+                      <span className={`px-1.5 py-0.5 rounded ${focused.overdue ? "bg-red-500/20 text-red-300" : focused.soon ? "bg-amber-500/20 text-amber-300" : "bg-slate-800 text-slate-400"}`}>
+                        {focused.overdue ? "atrasada · " : ""}{new Date(focused.card.dueDate).toLocaleDateString("pt-BR", { timeZone: "UTC" })}
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-1.5 text-[11px] text-slate-400 truncate">
+                    {focused.card.module?.title ?? "Sem módulo"}
+                    {focused.card.project ? ` · ${focused.card.project.title}` : ""}
+                    {focused.card.assignee ? ` · com ${focused.card.assignee}` : ""}
+                  </div>
+                </>
+              ) : (
+                <div className="mt-1 text-[11px] text-slate-400">
+                  {focusedLinks} pendência{focusedLinks === 1 ? "" : "s"} ligada{focusedLinks === 1 ? "" : "s"}
+                  {focused.kind === "module" ? " · módulo" : focused.kind === "project" ? " · projeto" : " · responsável"}
+                </div>
+              )}
+            </div>
+            <button type="button" onClick={() => setFocusId(null)} className="p-1 -m-1 text-slate-500 hover:text-white cursor-pointer" aria-label="Fechar">
+              <X size={16} />
+            </button>
+          </div>
+          {focused.kind === "card" && focused.card && onCardClick && (
+            <button
+              type="button"
+              onClick={() => onCardClick(focused.card!.id)}
+              className="mt-2.5 w-full h-10 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold cursor-pointer"
+            >
+              Abrir pendência
             </button>
           )}
-          <button type="button" onClick={() => setFocusId(null)} className="text-slate-500 hover:text-white cursor-pointer" aria-label="Tirar foco">
-            <X size={12} />
-          </button>
+          {focused.kind === "module" && focused.refId && onOpenModule && (
+            <button
+              type="button"
+              onClick={() => onOpenModule(focused.refId!)}
+              className="mt-2.5 w-full h-10 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-bold cursor-pointer"
+            >
+              Ver no pipeline
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Números no celular (a legenda completa só cabe no computador) */}
+      {!focused && (
+        <div className="sm:hidden absolute bottom-3 left-3 z-10 bg-[#0b101f]/90 backdrop-blur border border-slate-800 rounded-xl px-2.5 py-1.5 text-[11px] font-mono text-slate-300 flex items-center gap-2">
+          <b className="text-white">{stats.open}</b> abertas
+          {stats.overdue > 0 && <span className="text-red-300">· {stats.overdue} atrasadas</span>}
+          {stats.soon > 0 && <span className="text-amber-300">· {stats.soon} em 2 dias</span>}
         </div>
       )}
 
