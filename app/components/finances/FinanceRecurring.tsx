@@ -20,7 +20,7 @@ export function FinanceRecurring({ recurring, month, onCreate, onEdit, onDelete,
   const active = recurring.filter((r) => r.active);
   const fixedExpense = active.filter((r) => r.type !== "INCOME").reduce((s, r) => s + (r.amount || 0), 0);
   const fixedIncome = active.filter((r) => r.type === "INCOME").reduce((s, r) => s + (r.amount || 0), 0);
-  const pending = active.filter((r) => r.amount && !r.launchedTxId && !r.creditCardId);
+  const pending = active.filter((r) => r.amount && !r.launchedTxId);
 
   return (
     <div className="space-y-4">
@@ -95,18 +95,21 @@ export function FinanceRecurring({ recurring, month, onCreate, onEdit, onDelete,
                       {r.launchedPaid ? <CheckCircle2 size={10} /> : <Clock size={10} />}
                       {r.launchedPaid ? "paga no mês" : "lançada, em aberto"}
                     </p>
-                  ) : r.active && r.creditCardId ? (
-                    <p className="text-[10px] font-mono text-violet-300" title="Entra sozinha no cartão no dia da cobrança">
-                      automática no dia {r.dueDay ?? "—"}
-                    </p>
                   ) : r.active ? (
-                    <button
-                      type="button"
-                      onClick={() => onLaunch([r.id])}
-                      className="text-[10px] font-mono text-sky-400 hover:underline cursor-pointer"
-                    >
-                      lançar neste mês →
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => onLaunch([r.id])}
+                        className="text-[10px] font-mono text-sky-400 hover:underline cursor-pointer"
+                      >
+                        lançar agora →
+                      </button>
+                      {r.creditCardId && (
+                        <p className="text-[10px] font-mono text-violet-300" title="Se não lançar, entra sozinha no cartão nesse dia">
+                          ou no dia {r.dueDay ?? "—"}
+                        </p>
+                      )}
+                    </>
                   ) : (
                     <p className="text-[10px] font-mono text-slate-600">—</p>
                   )}
