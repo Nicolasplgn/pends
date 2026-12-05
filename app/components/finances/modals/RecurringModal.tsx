@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { Module } from "@prisma/client";
 import { X, ArrowDownRight, ArrowUpRight } from "lucide-react";
-import { createRecurringTask, launchRecurringForMonth, listCreditCards, updateRecurringTask } from "@/app/actions";
+import { createRecurringTask, listCreditCards, updateRecurringTask } from "@/app/actions";
 import type { FinanceRecurring, PayMethod, TxType } from "../../../types";
 import { PAY_METHOD_LABEL, metodosDoTipo } from "../../../types";
 import { moneyToInput, parseMoney } from "../format";
@@ -30,7 +30,6 @@ export function RecurringModal({ isOpen, onClose, onSaved, initialData, modules 
   const [method, setMethod] = useState<PayMethod>("BOLETO");
   const [cards, setCards] = useState<{ id: string; name: string }[]>([]);
   const [creditCardId, setCreditCardId] = useState("");
-  const [launchNow, setLaunchNow] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -44,7 +43,6 @@ export function RecurringModal({ isOpen, onClose, onSaved, initialData, modules 
     setModuleId(initialData?.moduleId ?? modules[0]?.id ?? "");
     setMethod((initialData?.paymentMethod as PayMethod) ?? "BOLETO");
     setCreditCardId(initialData?.creditCardId ?? "");
-    setLaunchNow(false);
   }, [isOpen, initialData, modules]);
 
   useEffect(() => {
@@ -75,14 +73,8 @@ export function RecurringModal({ isOpen, onClose, onSaved, initialData, modules 
         creditCardId: method === "CREDIT_CARD" ? creditCardId || null : null,
       };
       if (initialData) await updateRecurringTask(initialData.id, payload);
-      else {
-        const created = await createRecurringTask(payload);
-        if (launchNow) {
-          const now = new Date();
-          await launchRecurringForMonth(now.getFullYear(), now.getMonth(), [created.id]);
-        }
-      }
-      onSaved(initialData ? "Conta fixa atualizada" : launchNow ? "Conta fixa criada e lançada" : "Conta fixa criada");
+      else await createRecurringTask(payload);
+      onSaved(initialData ? "Conta fixa atualizada" : "Conta fixa criada");
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro ao salvar.");
@@ -180,29 +172,10 @@ export function RecurringModal({ isOpen, onClose, onSaved, initialData, modules 
               </select>
               <p className="text-[11px] text-slate-500 mt-1">
                 {creditCardId
-                  ? "No dia, a cobrança entra sozinha nesse cartão. Dá para lançar antes, sem esperar."
+                  ? "A cobrança entra sozinha nesse cartão no dia, na fatura certa. Até lá, aparece só como previsão."
                   : "Escolha o cartão para a cobrança entrar sozinha todo mês."}
               </p>
             </div>
-          )}
-
-          {!initialData && (
-            <label className="flex items-start gap-2.5 rounded-xl border border-slate-800 bg-[#050811] px-3 py-2.5 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={launchNow}
-                onChange={(e) => setLaunchNow(e.target.checked)}
-                className="mt-0.5 accent-sky-500"
-              />
-              <span>
-                <span className="block text-xs font-semibold text-slate-200">Lançar agora neste mês</span>
-                <span className="block text-[11px] text-slate-500 mt-0.5">
-                  {method === "CREDIT_CARD" && creditCardId
-                    ? "Entra no cartão hoje, na fatura certa. Sem isso, espera o dia do vencimento."
-                    : "Cria o lançamento deste mês agora. Sem isso, fica só cadastrada até você lançar."}
-                </span>
-              </span>
-            </label>
           )}
 
           {error && <p className="text-xs text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-lg px-3 py-2">{error}</p>}
