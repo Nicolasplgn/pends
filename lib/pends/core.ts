@@ -492,52 +492,128 @@ export function cardLimitWhere(today: Date) {
   };
 }
 
+// ---------- CONTAS FIXAS DO FINANCEIRO ----------
+
+type RecurringForLaunch = {
+  id: string;
+  title: string;
+  amount: number | null;
+  dueDay: number | null;
+  type: string;
+  paymentMethod: string;
+  creditCardId: string | null;
+  creditCard: { id: string; closingDay: number; dueDay: number } | null;
+  module: { title: string } | null;
+};
+
+type TxForMatch = { recurringTaskId: string | null; description: string; dueDate: Date; purchaseDate: Date | null };
+
+/** Dia da conta fixa num mês (meio-dia UTC), respeitando meses curtos. */
+export function recurringDateIn(dueDay: number | null, year: number, month: number) {
+  const last = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month, Math.min(dueDay || 10, last), 12));
+}
+
 /**
- * Contas fixas no cartão (assinaturas): quando chega o dia da cobrança, lança a compra
- * no cartão, na fatura certa. Uma vez por mês por conta; idempotente.
+ * O lançamento de uma conta fixa num mês (ou null).
+ * No cartão vale a data da cobrança (a fatura vence no mês seguinte);
+ * nas demais, o vencimento no mês, ou um lançamento avulso com o mesmo nome.
+ */
+export function findRecurringLaunch<T extends TxForMatch>(
+  r: { id: string; title: string; creditCardId: string | null },
+  txs: T[],
+  year: number,
+  month: number
+): T | null {
+  const { start, end } = monthRange(year, month);
+  const inMonth = (d: Date | null) => !!d && d >= start && d <= end;
+  if (r.creditCardId) return txs.find((t) => t.recurringTaskId === r.id && inMonth(t.purchaseDate)) ?? null;
+  const name = r.title.trim().toLowerCase();
+  return (
+    txs.find((t) => t.recurringTaskId === r.id && inMonth(t.dueDate)) ??
+    txs.find((t) => !t.recurringTaskId && inMonth(t.dueDate) && t.description.trim().toLowerCase() === name) ??
+    null
+  );
+}
+
+/** Lançamentos que podem ser de contas fixas num mês (para usar com findRecurringLaunch). */
+export function recurringLaunchesIn(year: number, month: number, ids?: string[]) {
+  const { start, end } = monthRange(year, month);
+  const recurringTaskId = ids ? { in: ids } : { not: null };
+  return prisma.transaction.findMany({
+    where: {
+      OR: [
+        { recurringTaskId, purchaseDate: { gte: start, lte: end } },
+        { recurringTaskId, dueDate: { gte: start, lte: end } },
+        { recurringTaskId: null, dueDate: { gte: start, lte: end } },
+      ],
+    },
+    select: { id: true, paid: true, amount: true, recurringTaskId: true, description: true, dueDate: true, purchaseDate: true },
+  });
+}
+
+/** Cria o lançamento do mês para cada conta fixa que ainda não tem. Devolve quantos criou. */
+async function launchRecurringIn(recs: RecurringForLaunch[], year: number, month: number) {
+  if (recs.length === 0) return 0;
+  const existing = await recurringLaunchesIn(year, month, recs.map((r) => r.id));
+  const data = recs
+    .filter((r) => r.amount && !findRecurringLaunch(r, existing, year, month))
+    .map((r) => {
+      const date = recurringDateIn(r.dueDay, year, month);
+      const base = {
+        description: r.title,
+        amount: round2(r.amount || 0),
+        type: r.type === "INCOME" ? "INCOME" : "EXPENSE",
+        category: r.module?.title || "Geral",
+        paid: false,
+        recurringTaskId: r.id,
+      };
+      if (r.creditCardId && r.creditCard) {
+        // Cobrança no dia da conta, na fatura em que ela cai
+        const { invoiceMonth, dueDate } = invoiceFor(r.creditCard, date);
+        return { ...base, paymentMethod: "CREDIT_CARD", dueDate, creditCardId: r.creditCard.id, purchaseDate: date, invoiceMonth };
+      }
+      return { ...base, paymentMethod: r.paymentMethod || "BOLETO", dueDate: date };
+    });
+  if (data.length) await prisma.transaction.createMany({ data });
+  return data.length;
+}
+
+const recurringLaunchInclude = { creditCard: true, module: { select: { title: true } } } as const;
+
+/** Lança as contas fixas no mês escolhido (todas as ativas ou só as indicadas). Idempotente. */
+export async function launchRecurringForMonthCore(year: number, month: number, onlyIds?: string[]) {
+  const recs = await prisma.recurringTask.findMany({
+    where: {
+      kind: "FINANCE",
+      amount: { gt: 0 },
+      ...(onlyIds && onlyIds.length ? { id: { in: onlyIds } } : { active: true }),
+    },
+    include: recurringLaunchInclude,
+  });
+  return launchRecurringIn(recs, year, month);
+}
+
+/**
+ * Contas fixas automáticas: quando chega o dia, lança sozinha no mês
+ * (no cartão, como compra na fatura certa). Uma vez por mês por conta; idempotente.
  * Roda ao abrir o app e no cron diário.
  */
-export async function spawnDueCardCharges(today: Date = todayMidday()) {
+export async function spawnDueRecurring(today: Date = todayMidday()) {
   const recs = await prisma.recurringTask.findMany({
-    where: { kind: "FINANCE", active: true, paymentMethod: "CREDIT_CARD", creditCardId: { not: null }, amount: { gt: 0 } },
-    include: { creditCard: true, module: { select: { title: true } } },
+    where: { kind: "FINANCE", active: true, autoLaunch: true, amount: { gt: 0 } },
+    include: recurringLaunchInclude,
   });
-  if (recs.length === 0) return 0;
-
-  let created = 0;
-  for (const r of recs) {
-    if (!r.creditCard || !r.amount) continue;
-    const occ = routineOccurrence({ frequency: "MONTHLY", dueDay: r.dueDay, weekday: null }, today);
-    if (occ.date.getTime() > today.getTime()) continue; // ainda não caiu
-    // Não cria cobrança de um dia anterior à conta existir
+  const y = today.getUTCFullYear();
+  const m = today.getUTCMonth();
+  const due = recs.filter((r) => {
+    const date = recurringDateIn(r.dueDay, y, m);
+    if (date.getTime() > today.getTime()) return false; // ainda não chegou o dia
+    // Não lança um dia anterior à conta existir
     const createdDay = Date.UTC(r.createdAt.getUTCFullYear(), r.createdAt.getUTCMonth(), r.createdAt.getUTCDate(), 12);
-    if (occ.date.getTime() < createdDay) continue;
-
-    const exists = await prisma.transaction.findFirst({
-      where: { recurringTaskId: r.id, purchaseDate: { gte: occ.start, lte: occ.end } },
-      select: { id: true },
-    });
-    if (exists) continue;
-
-    const { invoiceMonth, dueDate } = invoiceFor(r.creditCard, occ.date);
-    await prisma.transaction.create({
-      data: {
-        description: r.title,
-        amount: round2(r.amount),
-        type: r.type === "INCOME" ? "INCOME" : "EXPENSE",
-        category: r.module?.title ?? "Geral",
-        paymentMethod: "CREDIT_CARD",
-        dueDate,
-        paid: false,
-        creditCardId: r.creditCard.id,
-        purchaseDate: occ.date,
-        invoiceMonth,
-        recurringTaskId: r.id,
-      },
-    });
-    created++;
-  }
-  return created;
+    return date.getTime() >= createdDay;
+  });
+  return launchRecurringIn(due, y, m);
 }
 
 /**

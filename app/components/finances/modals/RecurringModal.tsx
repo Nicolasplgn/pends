@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import type { Module } from "@prisma/client";
-import { X, ArrowDownRight, ArrowUpRight } from "lucide-react";
-import { createRecurringTask, listCreditCards, updateRecurringTask } from "@/app/actions";
+import { X, ArrowDownRight, ArrowUpRight, Zap, Hand } from "lucide-react";
+import { createRecurringTask, launchRecurringForMonth, listCreditCards, updateRecurringTask } from "@/app/actions";
 import type { FinanceRecurring, PayMethod, TxType } from "../../../types";
-import { PAY_METHOD_LABEL, metodosDoTipo } from "../../../types";
+import { MONTH_NAMES, PAY_METHOD_LABEL, metodosDoTipo } from "../../../types";
 import { moneyToInput, parseMoney } from "../format";
 import { MethodIcon } from "../ui";
 
@@ -21,6 +21,15 @@ const inputCls =
   "w-full bg-[#050811] border border-slate-800 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-blue-500";
 const labelCls = "text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1";
 
+/** Do mês passado até 10 meses à frente, como "2026-11" */
+function launchMonths() {
+  const now = new Date();
+  return Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - 1 + i, 1);
+    return { key: `${d.getFullYear()}-${d.getMonth()}`, label: `${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}` };
+  });
+}
+
 export function RecurringModal({ isOpen, onClose, onSaved, initialData, modules }: RecurringModalProps) {
   const [title, setTitle] = useState("");
   const [type, setType] = useState<TxType>("EXPENSE");
@@ -30,6 +39,8 @@ export function RecurringModal({ isOpen, onClose, onSaved, initialData, modules 
   const [method, setMethod] = useState<PayMethod>("BOLETO");
   const [cards, setCards] = useState<{ id: string; name: string }[]>([]);
   const [creditCardId, setCreditCardId] = useState("");
+  const [autoLaunch, setAutoLaunch] = useState(false);
+  const [launchIn, setLaunchIn] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -43,6 +54,8 @@ export function RecurringModal({ isOpen, onClose, onSaved, initialData, modules 
     setModuleId(initialData?.moduleId ?? modules[0]?.id ?? "");
     setMethod((initialData?.paymentMethod as PayMethod) ?? "BOLETO");
     setCreditCardId(initialData?.creditCardId ?? "");
+    setAutoLaunch(initialData?.autoLaunch ?? false);
+    setLaunchIn("");
   }, [isOpen, initialData, modules]);
 
   useEffect(() => {
@@ -61,6 +74,8 @@ export function RecurringModal({ isOpen, onClose, onSaved, initialData, modules 
     const value = parseMoney(amount);
     if (!title.trim()) return setError("Dá um nome pra conta.");
     if (!(value > 0)) return setError("Informe o valor mensal.");
+    if (autoLaunch && method === "CREDIT_CARD" && !creditCardId)
+      return setError("Para entrar sozinha no cartão, escolha qual cartão.");
     setSaving(true);
     try {
       const payload = {
@@ -71,10 +86,19 @@ export function RecurringModal({ isOpen, onClose, onSaved, initialData, modules 
         type,
         paymentMethod: method,
         creditCardId: method === "CREDIT_CARD" ? creditCardId || null : null,
+        autoLaunch,
       };
-      if (initialData) await updateRecurringTask(initialData.id, payload);
-      else await createRecurringTask(payload);
-      onSaved(initialData ? "Conta fixa atualizada" : "Conta fixa criada");
+      let id = initialData?.id;
+      if (id) await updateRecurringTask(id, payload);
+      else id = (await createRecurringTask(payload)).id;
+
+      let launched = "";
+      if (launchIn) {
+        const [y, m] = launchIn.split("-").map(Number);
+        const res = await launchRecurringForMonth(y, m, [id]);
+        launched = res.created > 0 ? ` e lançada em ${MONTH_NAMES[m].toLowerCase()}` : ` (já estava lançada em ${MONTH_NAMES[m].toLowerCase()})`;
+      }
+      onSaved((initialData ? "Conta fixa atualizada" : "Conta fixa criada") + launched);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro ao salvar.");
@@ -170,13 +194,45 @@ export function RecurringModal({ isOpen, onClose, onSaved, initialData, modules 
                   <option key={c.id} value={c.id}>{c.name}</option>
                 ))}
               </select>
-              <p className="text-[11px] text-slate-500 mt-1">
-                {creditCardId
-                  ? "A cobrança entra sozinha nesse cartão no dia, na fatura certa. Até lá, aparece só como previsão."
-                  : "Escolha o cartão para a cobrança entrar sozinha todo mês."}
-              </p>
+              <p className="text-[11px] text-slate-500 mt-1">A cobrança cai na fatura certa desse cartão.</p>
             </div>
           )}
+
+          <div>
+            <label className={labelCls}>Lançamento todo mês</label>
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                { auto: true, label: "Automática no dia", icon: <Zap size={13} /> },
+                { auto: false, label: "Eu lanço", icon: <Hand size={13} /> },
+              ].map((o) => (
+                <button
+                  key={o.label}
+                  type="button"
+                  onClick={() => setAutoLaunch(o.auto)}
+                  className={`flex items-center justify-center gap-1.5 py-2 rounded-xl border text-xs font-bold font-mono cursor-pointer ${
+                    autoLaunch === o.auto ? "bg-sky-500/10 border-sky-500/50 text-sky-300" : "border-slate-800 text-slate-500"
+                  }`}
+                >
+                  {o.icon} {o.label}
+                </button>
+              ))}
+            </div>
+            <p className="text-[11px] text-slate-500 mt-1">
+              {autoLaunch
+                ? `Entra sozinha no dia ${Number(dueDay) || 10} de cada mês. Dá para lançar antes, sem esperar.`
+                : "Fica como previsão até você lançar, no mês que escolher."}
+            </p>
+          </div>
+
+          <div>
+            <label className={labelCls}>{initialData ? "Lançar agora em" : "Já lançar em"}</label>
+            <select value={launchIn} onChange={(e) => setLaunchIn(e.target.value)} className={inputCls}>
+              <option value="">Não lançar agora</option>
+              {launchMonths().map((m) => (
+                <option key={m.key} value={m.key}>{m.label}</option>
+              ))}
+            </select>
+          </div>
 
           {error && <p className="text-xs text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-lg px-3 py-2">{error}</p>}
 

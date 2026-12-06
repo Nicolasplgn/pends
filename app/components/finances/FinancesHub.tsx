@@ -160,9 +160,12 @@ export function FinancesHub({
     void load();
   }
 
-  async function handleLaunch(ids?: string[]) {
-    const res = await launchRecurringForMonth(selectedYear, selectedMonth, ids);
-    setToast(res.created > 0 ? `${res.created} conta(s) fixa(s) lançada(s)` : "Nada novo para lançar");
+  async function handleLaunch(ids?: string[], target?: { year: number; month: number }) {
+    const y = target?.year ?? selectedYear;
+    const m = target?.month ?? selectedMonth;
+    const res = await launchRecurringForMonth(y, m, ids);
+    const where = `${MONTH_NAMES[m].toLowerCase()}${y !== selectedYear ? `/${y}` : ""}`;
+    setToast(res.created > 0 ? `${res.created} conta(s) fixa(s) lançada(s) em ${where}` : `Já estava lançada em ${where}`);
     void load();
   }
 
@@ -388,6 +391,7 @@ export function FinancesHub({
             {tab === "fixed" && (
               <FinanceRecurring
                 recurring={data.recurring}
+                year={data.year}
                 month={data.month}
                 onCreate={() => setRecModal({ open: true, item: null })}
                 onEdit={(item) => setRecModal({ open: true, item })}
@@ -396,7 +400,7 @@ export function FinancesHub({
                   await toggleRecurringActive(item.id);
                   void load();
                 }}
-                onLaunch={(ids) => void handleLaunch(ids)}
+                onLaunch={(ids, target) => void handleLaunch(ids, target)}
               />
             )}
             {tab === "cards" && (
