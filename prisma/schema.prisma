@@ -38,6 +38,9 @@ model RecurringTask {
   // Conta fixa no cartão: a cobrança é lançada sozinha no dia, nesse cartão
   creditCardId String?
   creditCard   CreditCard? @relation(fields: [creditCardId], references: [id], onDelete: SetNull)
+
+  // Conta fixa do financeiro: true = entra sozinha no dia do vencimento · false = eu lanço
+  autoLaunch   Boolean @default(false)
   
   cards        Card[]
   transactions Transaction[]
