@@ -13,7 +13,7 @@ import { invoiceDueDate, invoiceFor, invoiceClosingDate, monthKey } from "../lib
 import {
   CURRENT_USER, parseLocalDateToMidday, round2, safeYearMonth, monthRange, todayMidday,
   stripInstallmentSuffix, txInclude, spawnDueRoutines, placeOnInvoice, cardFor,
-  completeLinkedCard, payLinkedTransactions, cardLimitWhere, spawnDueRecurring, launchRecurringForMonthCore, recurringLaunchesIn, findRecurringLaunch, recurringDateIn, moveCardCore, validarForma, deleteTransactionCore,
+  completeLinkedCard, payLinkedTransactions, cardLimitWhere, spawnDueRecurring, launchRecurringForMonthCore, recurringLaunchesIn, findRecurringLaunch, recurringDateIn, recurringEventDate, moveCardCore, validarForma, deleteTransactionCore,
   getModulesCore, createCardCore, toggleCardCompletionCore, updateCardDetailsCore, createTransactionCore, getTodayOverviewCore,
   type TxType, type PayMethod, type TxScope, type TransactionInput,
 } from "../lib/pends/core";
@@ -1016,7 +1016,7 @@ export async function getFinanceOverview(yearArg?: number, monthArg?: number) {
         })
       : Promise.resolve([]),
     prisma.module.findMany({ orderBy: { createdAt: "asc" } }),
-    prisma.recurringTask.findMany({ where: { kind: "FINANCE" }, include: { module: true, creditCard: { select: { name: true } } }, orderBy: { dueDay: "asc" } }),
+    prisma.recurringTask.findMany({ where: { kind: "FINANCE" }, include: { module: true, creditCard: { select: { name: true, closingDay: true, dueDay: true } } }, orderBy: { dueDay: "asc" } }),
     prisma.transaction.findMany({
       where: { dueDate: { gte: projStart, lte: projEnd } },
       select: { amount: true, type: true, dueDate: true, recurringTaskId: true, isInstallment: true, paymentMethod: true },
@@ -1064,7 +1064,7 @@ export async function getFinanceOverview(yearArg?: number, monthArg?: number) {
   // ---------- CONTAS FIXAS x MÊS ----------
   const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
   const recurringStatus = recurring.map((r) => {
-    // No cartão, "lançada no mês" = cobrança feita neste mês (a fatura vence depois)
+    // No cartão, "lançada no mês" = cobrança na fatura que vence neste mês
     const launched = findRecurringLaunch(r, recurringTxs, year, month);
     return {
       id: r.id,
@@ -1080,18 +1080,19 @@ export async function getFinanceOverview(yearArg?: number, monthArg?: number) {
       moduleId: r.moduleId,
       module: r.module ? { id: r.module.id, title: r.module.title, color: r.module.color } : null,
       dueDate: recurringDateIn(r.dueDay, year, month),
+      // Quando ela entra sozinha para este mês (no cartão, o dia da cobrança dessa fatura)
+      autoDate: recurringEventDate(r, year, month),
       launchedTxId: launched?.id ?? null,
       launchedPaid: launched?.paid ?? false,
       launchedAmount: launched?.amount ?? null,
     };
   });
-  // Previsão no saldo do mês. No cartão o que pesa no mês é a fatura que vence nele
-  // (cobrança do mês anterior); no mês atual ela já está na fatura, então só prevê meses futuros.
+  // Previsão no saldo do mês. No cartão a fatura do mês atual já fechou com o que tinha,
+  // então a conta fixa do cartão só vira previsão em meses futuros.
   const realNow = new Date();
   const monthIsFuture = year * 12 + month > realNow.getFullYear() * 12 + realNow.getMonth();
-  const dueInMonth = new Set(transactions.map((t) => t.recurringTaskId).filter(Boolean));
-  const pendingRecurring = recurringStatus.filter((r) =>
-    r.active && r.amount && (r.creditCardId ? monthIsFuture && !dueInMonth.has(r.id) : !r.launchedTxId)
+  const pendingRecurring = recurringStatus.filter(
+    (r) => r.active && r.amount && !r.launchedTxId && (!r.creditCardId || monthIsFuture)
   );
   // Qualquer conta fixa ainda sem o lançamento deste mês pode ser lançada na mão
   const launchableRecurring = recurringStatus.filter((r) => r.active && r.amount && !r.launchedTxId);
@@ -1165,7 +1166,7 @@ export async function getFinanceOverview(yearArg?: number, monthArg?: number) {
     for (const rec of recurring) {
       if (!rec.active || !rec.amount || launchedIds.has(rec.id)) continue;
       if (rec.creditCardId && py * 12 + pm <= realNow.getFullYear() * 12 + realNow.getMonth()) continue;
-      if (i === 0 && !rec.creditCardId && recurringStatus.find((s) => s.id === rec.id)?.launchedTxId) continue;
+      if (i === 0 && recurringStatus.find((s) => s.id === rec.id)?.launchedTxId) continue;
       if (rec.type === "INCOME") income += rec.amount;
       else {
         expense += rec.amount;
