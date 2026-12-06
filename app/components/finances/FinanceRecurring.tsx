@@ -66,12 +66,10 @@ export function FinanceRecurring({ recurring, year, month, onCreate, onEdit, onD
   const nextKey = options[3].key;
   const rowKey = (r: Recurring) =>
     rowMonth[r.id] && options.some((o) => o.key === rowMonth[r.id]) ? rowMonth[r.id] : r.launchedTxId ? nextKey : viewKey;
-  const now = new Date();
-  const viewIdx = year * 12 + month;
-  const nowIdx = now.getFullYear() * 12 + now.getMonth();
-  // A automática ainda vai entrar sozinha neste mês? (mês futuro, ou o atual antes do dia)
-  const autoStillComing = (r: Recurring) =>
-    r.autoLaunch && (viewIdx > nowIdx || (viewIdx === nowIdx && (r.dueDay ?? 10) > now.getDate()));
+  // A automática ainda vai entrar sozinha para este mês? (no cartão, a cobrança dessa fatura)
+  const [nowMs] = useState(() => Date.now());
+  const autoStillComing = (r: Recurring) => r.autoLaunch && new Date(r.autoDate).getTime() > nowMs;
+  const ddmm = (d: Date | string) => new Date(d).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "UTC" });
 
   return (
     <div className="space-y-4">
@@ -169,7 +167,7 @@ export function FinanceRecurring({ recurring, year, month, onCreate, onEdit, onD
                         </p>
                       ) : autoStillComing(r) && (
                         <p className="text-[10px] font-mono text-violet-300" title="Se você não lançar antes, entra sozinha nesse dia">
-                          entra sozinha no dia {r.dueDay ?? "—"}
+                          entra sozinha em {ddmm(r.autoDate)}{r.creditCardId ? " (cobrança)" : ""}
                         </p>
                       )}
                       <div className="flex items-center gap-1.5 mt-0.5">
