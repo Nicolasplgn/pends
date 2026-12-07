@@ -272,3 +272,18 @@ model CredencialLog {
   @@index([credencialId, quando])
   @@index([origem, acao, quando])
 }
+
+// Tarefas do ClickUp atribuídas a mim (trabalho na Wave). Quem busca no ClickUp é o
+// conector Eu, que manda a foto atual para POST /api/clickup/sync. Aqui só comparamos com o Pends.
+model ClickupTask {
+  id        String    @id // id da tarefa no ClickUp
+  name      String
+  status    String
+  list      String    // lista no ClickUp (Wave, Vector, Ceovet...)
+  url       String
+  dueDate   DateTime?
+  tags      String[]  @default([])
+  priority  String?
+  updatedAt DateTime  // última alteração no ClickUp
+  syncedAt  DateTime  @default(now())
+}

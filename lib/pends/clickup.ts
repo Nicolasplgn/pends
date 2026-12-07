@@ -1,0 +1,224 @@
+// lib/pends/clickup.ts
+// ClickUp × Pends. Quem fala com o ClickUp é o conector Eu (ele guarda o token):
+// o Pends pede ao Eu (GET https://eu-mcp.vercel.app/api/clickup, token OIDC da Vercel, igual a lib/eu.ts),
+// guarda a foto das tarefas atribuídas a mim e compara com as pendências do módulo Trabalho.
+// SEM autenticação de usuário: quem chama (actions, MCP, cron) checa o acesso.
+
+import { z } from "zod";
+import { getVercelOidcToken } from "@vercel/oidc";
+import { prisma } from "../prisma";
+import { createCardFromTool } from "./queries";
+
+const EU_CLICKUP_URL = "https://eu-mcp.vercel.app/api/clickup";
+const TIMEOUT_MS = 15000;
+
+export const clickupTaskSchema = z.object({
+  id: z.string().min(1).max(40),
+  name: z.string().min(1).max(500),
+  status: z.string().max(80),
+  list: z.string().max(200),
+  url: z.url().max(300),
+  dueDate: z.iso.datetime({ offset: true }).nullable().optional(),
+  tags: z.array(z.string().max(80)).max(30).optional(),
+  priority: z.string().max(40).nullable().optional(),
+  updatedAt: z.iso.datetime({ offset: true }),
+});
+export const clickupSyncSchema = z.object({ tasks: z.array(clickupTaskSchema).max(2000) });
+
+export type ClickupRefresh =
+  | { estado: "ok"; tarefas: number }
+  | { estado: "dev" | "indisponivel"; motivo: string };
+
+/** Pede ao Eu as tarefas do ClickUp atribuídas a mim e guarda a foto. Nunca lança erro. */
+export async function refreshClickupFromEu(): Promise<ClickupRefresh> {
+  const naVercel = process.env.VERCEL === "1";
+  if (!naVercel && !process.env.VERCEL_OIDC_TOKEN) {
+    return { estado: "dev", motivo: "Sem VERCEL_OIDC_TOKEN neste ambiente (rode `vercel env pull`). Mostrando a última foto." };
+  }
+  try {
+    const token = await getVercelOidcToken();
+    const res = await fetch(EU_CLICKUP_URL, {
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      cache: "no-store",
+    });
+    if (!res.ok) throw new Error(`o Eu respondeu ${res.status}`);
+    const parsed = clickupSyncSchema.safeParse(await res.json());
+    if (!parsed.success) throw new Error("o Eu mandou as tarefas num formato inesperado");
+    await saveClickupSnapshot(parsed.data.tasks);
+    return { estado: "ok", tarefas: parsed.data.tasks.length };
+  } catch (e) {
+    const motivo =
+      e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError")
+        ? "o Eu demorou mais de 15 s"
+        : e instanceof Error
+          ? e.message.slice(0, 160)
+          : "erro desconhecido";
+    console.error("ClickUp via Eu indisponível:", e);
+    return { estado: "indisponivel", motivo };
+  }
+}
+export type ClickupTaskInput = z.infer<typeof clickupTaskSchema>;
+
+export const TRABALHO = "Trabalho";
+export const PROJETO_WAVE = "Wave";
+
+/** "completo" (e afins) = concluída no ClickUp. "1 abert0", "3 git"... = ainda aberta lá. */
+export function clickupDone(status: string) {
+  const s = status.toLowerCase();
+  return /complet|conclu|closed|fechad|done/.test(s);
+}
+
+/** Troca a foto guardada pela atual: o que saiu do ClickUp (ou deixou de ser meu) sai daqui. */
+export async function saveClickupSnapshot(tasks: ClickupTaskInput[]) {
+  const now = new Date();
+  await prisma.$transaction([
+    prisma.clickupTask.deleteMany({ where: { id: { notIn: tasks.map((t) => t.id) } } }),
+    ...tasks.map((t) => {
+      const data = {
+        name: t.name.trim(),
+        status: t.status,
+        list: t.list,
+        url: t.url,
+        dueDate: t.dueDate ? new Date(t.dueDate) : null,
+        tags: t.tags ?? [],
+        priority: t.priority ?? null,
+        updatedAt: new Date(t.updatedAt),
+        syncedAt: now,
+      };
+      return prisma.clickupTask.upsert({ where: { id: t.id }, create: { id: t.id, ...data }, update: data });
+    }),
+  ]);
+  return now;
+}
+
+// ---------- comparação ----------
+
+const STOP = new Set(
+  "a o e de da do das dos em no na nos nas com se para por um uma que ao aos as os nao sim mais ter ser esta estiver".split(" ")
+);
+
+/** Palavras principais de um título: sem acento, minúsculas, sem palavrinhas, singular grosseiro. */
+function words(s: string) {
+  return new Set(
+    s
+      .normalize("NFD")
+      .replace(/[̀-ͯ]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .split(" ")
+      .filter((w) => w.length >= 3 && !STOP.has(w))
+      .map((w) => (w.length > 4 && w.endsWith("s") ? w.slice(0, -1) : w))
+  );
+}
+
+/** Quanto do título menor aparece no outro (0..1). */
+function similarity(a: Set<string>, b: Set<string>) {
+  if (a.size < 2 || b.size < 2) return 0;
+  let common = 0;
+  for (const w of a) if (b.has(w)) common++;
+  return common / Math.min(a.size, b.size);
+}
+
+const MIN_SIMILARITY = 0.6;
+
+type CardLite = { id: string; title: string; description: string | null; completed: boolean };
+export type ClickupTaskView = {
+  id: string; name: string; status: string; list: string; url: string;
+  dueDate: string | null; tags: string[]; priority: string | null; updatedAt: string;
+};
+type Pair = { task: ClickupTaskView; pendencia: { id: string; titulo: string } };
+
+function view(t: { id: string; name: string; status: string; list: string; url: string; dueDate: Date | null; tags: string[]; priority: string | null; updatedAt: Date }): ClickupTaskView {
+  return { ...t, dueDate: t.dueDate?.toISOString() ?? null, updatedAt: t.updatedAt.toISOString() };
+}
+
+/** Compara a última foto do ClickUp com as pendências do módulo Trabalho. */
+export async function compareClickup() {
+  const [tasks, cards, last] = await Promise.all([
+    prisma.clickupTask.findMany({ orderBy: [{ list: "asc" }, { name: "asc" }] }),
+    prisma.card.findMany({
+      where: { module: { title: TRABALHO } },
+      select: { id: true, title: true, description: true, completed: true },
+    }),
+    prisma.clickupTask.findFirst({ orderBy: { syncedAt: "desc" }, select: { syncedAt: true } }),
+  ]);
+
+  const cardWords = new Map(cards.map((c) => [c.id, words(c.title)]));
+  const used = new Set<string>();
+
+  // 1º pelo link do ClickUp na descrição; 2º pelo título mais parecido (cada pendência casa uma vez)
+  const byLink = new Map<string, CardLite>();
+  for (const t of tasks) {
+    const c = cards.find((c) => c.description?.includes(`/t/${t.id}`));
+    if (c) { byLink.set(t.id, c); used.add(c.id); }
+  }
+  const match = new Map<string, CardLite>(byLink);
+  const scored: { t: string; c: CardLite; s: number }[] = [];
+  for (const t of tasks) {
+    if (match.has(t.id)) continue;
+    const tw = words(t.name);
+    // Cliente = lista do ClickUp (Vector, Ceovet...). Pendência que cita o cliente e divide 2+ palavras também casa.
+    const client = t.list && t.list !== PROJETO_WAVE ? [...words(t.list)][0] : undefined;
+    for (const c of cards) {
+      if (used.has(c.id)) continue;
+      const cw = cardWords.get(c.id)!;
+      let s = similarity(tw, cw);
+      if (s < MIN_SIMILARITY && client && cw.has(client)) {
+        let common = 0;
+        for (const w of tw) if (w !== client && cw.has(w)) common++;
+        if (common >= 2) s = MIN_SIMILARITY;
+      }
+      if (s >= MIN_SIMILARITY) scored.push({ t: t.id, c, s });
+    }
+  }
+  for (const { t, c } of scored.sort((a, b) => b.s - a.s)) {
+    if (match.has(t) || used.has(c.id)) continue;
+    match.set(t, c);
+    used.add(c.id);
+  }
+
+  const faltaNoPends: ClickupTaskView[] = [];
+  const concluidaNoPendsAbertaNoClickup: Pair[] = [];
+  const concluidaNoClickupAbertaNoPends: Pair[] = [];
+  let emDia = 0;
+  for (const t of tasks) {
+    const c = match.get(t.id);
+    const done = clickupDone(t.status);
+    if (!c) {
+      if (!done) faltaNoPends.push(view(t));
+      continue;
+    }
+    const pair = { task: view(t), pendencia: { id: c.id.slice(0, 8), titulo: c.title } };
+    if (c.completed && !done) concluidaNoPendsAbertaNoClickup.push(pair);
+    else if (!c.completed && done) concluidaNoClickupAbertaNoPends.push(pair);
+    else emDia++;
+  }
+
+  return {
+    syncedAt: last?.syncedAt.toISOString() ?? null,
+    total: tasks.length,
+    faltaNoPends,
+    concluidaNoPendsAbertaNoClickup,
+    concluidaNoClickupAbertaNoPends,
+    emDia,
+  };
+}
+export type ClickupComparison = Awaited<ReturnType<typeof compareClickup>>;
+
+/** Cria no Pends (Trabalho / Wave) as tarefas do ClickUp indicadas que ainda faltam. */
+export async function createMissingFromClickup(ids: string[]) {
+  const { faltaNoPends } = await compareClickup();
+  const todo = faltaNoPends.filter((t) => ids.includes(t.id));
+  for (const t of todo) {
+    const cliente = t.list && t.list !== PROJETO_WAVE ? `Cliente: ${t.list}${t.tags.length ? ` (${t.tags.join(", ")})` : ""}.\n` : "";
+    await createCardFromTool({
+      titulo: t.name.slice(0, 200),
+      descricao: `${cliente}ClickUp: ${t.url}`,
+      modulo: TRABALHO,
+      projeto: PROJETO_WAVE,
+      prazo: t.dueDate ? t.dueDate.slice(0, 10) : undefined,
+    });
+  }
+  return todo.length;
+}

@@ -6,6 +6,7 @@ import { Prisma } from "@prisma/client";
 import { cookies } from "next/headers";
 import { SESSION_COOKIE, attemptLogin, isAuthenticated, requireAuth, sessionCookieOptions } from "../lib/session";
 import { obterResumoEu } from "../lib/eu";
+import { compareClickup, createMissingFromClickup, refreshClickupFromEu } from "../lib/pends/clickup";
 import * as cofre from "../lib/cofre/service";
 import { lerCsvDeSenhas } from "../lib/cofre/csv";
 import { emitirReauth, encerrarReauth, reauthAte } from "../lib/cofre/reauth";
@@ -1526,6 +1527,23 @@ export async function sendTransactionToKanban(id: string) {
 
 
 // ---------- TELA "HOJE" ----------
+
+// ---------- CLICKUP × PENDS (trabalho na Wave) ----------
+
+/** Comparação ClickUp × Pends. Com refresh, pede ao Eu as tarefas do ClickUp antes. */
+export async function getClickupPanel(refresh = false) {
+  await requireAuth();
+  const atualizacao = refresh ? await refreshClickupFromEu() : null;
+  return { atualizacao, ...(await compareClickup()) };
+}
+
+/** Cria no Pends (Trabalho / Wave) as tarefas do ClickUp escolhidas que ainda faltam. */
+export async function createClickupMissing(ids: string[]) {
+  await requireAuth();
+  const created = await createMissingFromClickup(ids.slice(0, 100));
+  revalidatePath("/");
+  return { created };
+}
 
 export async function getTodayOverview() {
   await requireAuth();
