@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { RefreshCw, ExternalLink, Plus, CheckCircle2, AlertTriangle, Loader2, Briefcase } from "lucide-react";
 import { createClickupMissing, getClickupPanel } from "../../actions";
 
-type Panel = Awaited<ReturnType<typeof getClickupPanel>>;
+export type ClickupPanelData = Awaited<ReturnType<typeof getClickupPanel>>;
+type Panel = ClickupPanelData;
 type Task = Panel["faltaNoPends"][number];
 
 function quando(iso: string | null) {
@@ -14,7 +15,7 @@ function quando(iso: string | null) {
 }
 
 /** ClickUp × Pends: tarefas da Wave atribuídas a mim que faltam ou divergem no Pends. */
-export function ClickupPanel({ onChanged }: { onChanged: () => void }) {
+export function ClickupPanel({ onChanged, onData }: { onChanged: () => void; onData?: (p: Panel) => void }) {
   const [data, setData] = useState<Panel | null>(null);
   const [busy, setBusy] = useState<"load" | "refresh" | "create" | null>("load");
   const [msg, setMsg] = useState("");
@@ -24,6 +25,7 @@ export function ClickupPanel({ onChanged }: { onChanged: () => void }) {
     try {
       const res = await getClickupPanel(refresh);
       setData(res);
+      onData?.(res);
       if (res.atualizacao && res.atualizacao.estado !== "ok") setMsg(res.atualizacao.motivo);
       else if (res.atualizacao) setMsg(`${res.atualizacao.tarefas} tarefa(s) do ClickUp atualizadas`);
     } catch {
@@ -31,7 +33,7 @@ export function ClickupPanel({ onChanged }: { onChanged: () => void }) {
     } finally {
       setBusy(null);
     }
-  }, []);
+  }, [onData]);
 
   useEffect(() => {
     void load(false);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Module, Project } from "@prisma/client";
 import {
   DndContext, DragEndEvent, DragOverlay, DragStartEvent, closestCorners,
@@ -9,7 +9,7 @@ import {
 import { arrayMove, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import {
   Plus, Search, Flame, Clock, LayoutGrid, Rows3, Table, Snowflake, Repeat, Users, FolderKanban, FileText, CalendarRange,
-  MoreHorizontal, SlidersHorizontal, Keyboard, FolderOpen, X,
+  MoreHorizontal, SlidersHorizontal, Keyboard, FolderOpen, X, Briefcase,
 } from "lucide-react";
 import type { KanbanColumn as KanbanColumnType, KanbanCardData } from "../../types";
 import { isCardOverdue } from "../../types";
@@ -24,6 +24,9 @@ import { ArchiveModal } from "./ArchiveModal";
 import { ProjectsModal } from "./ProjectsModal";
 import { ReportModal } from "./ReportModal";
 import { WeekPlanModal } from "./WeekPlanModal";
+import { ClickupPanel, type ClickupPanelData } from "../today/ClickupPanel";
+import { ClickupLinksContext, type ClickupLink } from "./clickupLinks";
+import { getClickupPanel } from "../../actions";
 import { Menu, type MenuItem } from "./Menu";
 import { moveCard, createColumn, updateColumn, deleteColumn, moveColumn, reorderColumnCards, quickCreateCard, archiveDoneCardsNow } from "../../actions";
 
@@ -113,6 +116,19 @@ export function KanbanBoard({
   const [reportOpen, setReportOpen] = useState(false);
   const [reportAssignee, setReportAssignee] = useState<string | null>(null);
   const [weekOpen, setWeekOpen] = useState(false);
+  const [clickupOpen, setClickupOpen] = useState(false);
+  const [clickupLinks, setClickupLinks] = useState<Map<string, ClickupLink>>(new Map());
+  const [clickupIssues, setClickupIssues] = useState(0);
+  const applyClickup = useCallback((p: ClickupPanelData) => {
+    setClickupLinks(new Map(p.vinculos.map((v) => [v.cardId, v])));
+    setClickupIssues(p.faltaNoPends.length + p.concluidaNoPendsAbertaNoClickup.length + p.concluidaNoClickupAbertaNoPends.length);
+  }, []);
+  // Última foto do ClickUp (sem chamar o Eu): selo nos cards e contador no menu
+  useEffect(() => {
+    let alive = true;
+    getClickupPanel(false).then((p) => { if (alive) applyClickup(p); }).catch(() => {});
+    return () => { alive = false; };
+  }, [applyClickup, columns]);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   // Navegação por teclado e "adicionar rápido" pelo atalho N
@@ -416,6 +432,11 @@ export function KanbanBoard({
 
   // ---------- MENU "⋯" DO QUADRO ----------
   const moreItems: MenuItem[] = [
+    {
+      label: clickupIssues ? `ClickUp × Pends (${clickupIssues})` : "ClickUp × Pends",
+      icon: <Briefcase size={13} />,
+      onSelect: () => setClickupOpen(true),
+    },
     { label: "Planejar a semana", icon: <CalendarRange size={13} />, onSelect: () => setWeekOpen(true) },
     { label: "Relatório de status", icon: <FileText size={13} />, onSelect: () => setReportOpen(true) },
     { label: "Com quem está cada coisa", icon: <Users size={13} />, onSelect: () => setPeopleOpen(true) },
@@ -451,6 +472,7 @@ export function KanbanBoard({
   const assigneeName = assigneeFilter === "__me" ? "Comigo" : assigneeFilter !== "all" ? `Com ${assigneeFilter}` : null;
 
   return (
+    <ClickupLinksContext.Provider value={clickupLinks}>
     <div className="flex-1 flex flex-col overflow-hidden bg-[#050811]">
       {boardError && (
         <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-70 px-4 py-2.5 rounded-xl bg-rose-950 border border-rose-500/50 text-xs text-rose-200 shadow-2xl">
@@ -475,6 +497,25 @@ export function KanbanBoard({
         />
       )}
       <WeekPlanModal isOpen={weekOpen} onClose={() => setWeekOpen(false)} columns={columns} onCardClick={onCardClick} />
+      {clickupOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm sm:p-4"
+          onClick={() => setClickupOpen(false)}
+        >
+          <div className="w-full sm:max-w-xl max-h-[85vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-end mb-2">
+              <button
+                type="button"
+                onClick={() => setClickupOpen(false)}
+                className="text-[11px] font-mono text-slate-400 hover:text-white cursor-pointer px-2"
+              >
+                fechar ✕
+              </button>
+            </div>
+            <ClickupPanel onChanged={() => void onReload()} onData={applyClickup} />
+          </div>
+        </div>
+      )}
       <PeopleModal
         isOpen={peopleOpen}
         onClose={() => setPeopleOpen(false)}
@@ -736,5 +777,6 @@ export function KanbanBoard({
         </div>
       )}
     </div>
+    </ClickupLinksContext.Provider>
   );
 }

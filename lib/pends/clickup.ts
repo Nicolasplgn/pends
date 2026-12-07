@@ -69,6 +69,11 @@ export function clickupDone(status: string) {
   return /complet|conclu|closed|fechad|done/.test(s);
 }
 
+/** "3 git" (feita, aguardando subir/confirmar): combina tanto com pendência aberta quanto concluída. */
+export function clickupWaiting(status: string) {
+  return /\bgit\b|aguard|review|revis/i.test(status);
+}
+
 /** Troca a foto guardada pela atual: o que saiu do ClickUp (ou deixou de ser meu) sai daqui. */
 export async function saveClickupSnapshot(tasks: ClickupTaskInput[]) {
   const now = new Date();
@@ -182,15 +187,19 @@ export async function compareClickup() {
   const concluidaNoPendsAbertaNoClickup: Pair[] = [];
   const concluidaNoClickupAbertaNoPends: Pair[] = [];
   let emDia = 0;
+  const vinculos: { cardId: string; taskId: string; status: string; url: string; list: string; done: boolean; waiting: boolean }[] = [];
   for (const t of tasks) {
     const c = match.get(t.id);
     const done = clickupDone(t.status);
+    const waiting = clickupWaiting(t.status);
+    if (c) vinculos.push({ cardId: c.id, taskId: t.id, status: t.status, url: t.url, list: t.list, done, waiting });
     if (!c) {
       if (!done) faltaNoPends.push(view(t));
       continue;
     }
     const pair = { task: view(t), pendencia: { id: c.id.slice(0, 8), titulo: c.title } };
-    if (c.completed && !done) concluidaNoPendsAbertaNoClickup.push(pair);
+    if (waiting) emDia++;
+    else if (c.completed && !done) concluidaNoPendsAbertaNoClickup.push(pair);
     else if (!c.completed && done) concluidaNoClickupAbertaNoPends.push(pair);
     else emDia++;
   }
@@ -202,6 +211,7 @@ export async function compareClickup() {
     concluidaNoPendsAbertaNoClickup,
     concluidaNoClickupAbertaNoPends,
     emDia,
+    vinculos,
   };
 }
 export type ClickupComparison = Awaited<ReturnType<typeof compareClickup>>;

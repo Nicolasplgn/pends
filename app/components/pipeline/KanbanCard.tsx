@@ -12,6 +12,7 @@ import { isCardOverdue } from "../../types";
 import { daysUntil } from "../finances/format";
 import { Avatar } from "./PeopleModal";
 import { Menu, type MenuItem } from "./Menu";
+import { useClickupLink } from "./clickupLinks";
 
 function dueChip(dueDate: Date | string | null, completed: boolean) {
   if (!dueDate || completed) return null;
@@ -64,6 +65,9 @@ export function KanbanCard({
 
   const overdue = isCardOverdue(card.dueDate, card.completed);
   const chip = dueChip(card.dueDate, card.completed);
+  const clickup = useClickupLink(card.id);
+  // Divergência: um lado concluído e o outro aberto
+  const clickupOff = !!clickup && !clickup.waiting && clickup.done !== card.completed;
   const checklist = ((card.checklist as unknown) as { done: boolean }[] | null) ?? [];
   const checkDone = checklist.filter((i) => i.done).length;
   const blocked = !!card.blockedBy && !card.blockedBy.completed && !card.blockedBy.column?.isDone;
@@ -146,6 +150,21 @@ export function KanbanCard({
 
   const meta = (
     <>
+      {clickup && (
+        <a
+          href={clickup.url}
+          target="_blank"
+          rel="noreferrer"
+          onClick={(e) => e.stopPropagation()}
+          onPointerDown={(e) => e.stopPropagation()}
+          title={clickupOff ? "No ClickUp está diferente do Pends: confira" : `ClickUp · ${clickup.list}`}
+          className={`inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-px rounded border font-mono hover:brightness-125 ${
+            clickupOff ? "border-amber-500/50 text-amber-300 bg-amber-500/10" : "border-violet-500/40 text-violet-300 bg-violet-500/10"
+          }`}
+        >
+          ClickUp · {clickup.status}
+        </a>
+      )}
       {chip && (
         <span className={`inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-px rounded border font-mono ${chip.cls}`}>
           <Calendar size={10} /> {chip.label}
@@ -179,7 +198,7 @@ export function KanbanCard({
       )}
     </>
   );
-  const hasMeta = !!chip || !!card.assignee || !!card.project || checklist.length > 0 || blocked || timerOn;
+  const hasMeta = !!clickup || !!chip || !!card.assignee || !!card.project || checklist.length > 0 || blocked || timerOn;
 
   const shell = `group relative rounded-xl border cursor-grab select-none transition-colors outline-none ${
     focused ? "ring-2 ring-blue-500/70" : ""
