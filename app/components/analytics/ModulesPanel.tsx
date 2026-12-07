@@ -14,6 +14,8 @@ interface ModulesPanelProps {
   modules: Module[];
   columns: KanbanColumn[];
   moduleSpend?: Record<string, { spent: number; budget: number | null }>;
+  /** Concluídas que já estão no Arquivo de concluídos, por módulo. */
+  archivedByModule?: Record<string, number>;
   onToggleComplete: (cardId: string) => void;
   onCardClick?: (cardId: string) => void;
   onGoToPipeline: (modId: string) => void;
@@ -63,7 +65,7 @@ function Linha({ i, cor, modulo, onToggle, onOpen }: { i: Item; cor?: string; mo
   );
 }
 
-export function ModulesPanel({ modules, columns, moduleSpend, onToggleComplete, onCardClick, onGoToPipeline }: ModulesPanelProps) {
+export function ModulesPanel({ modules, columns, moduleSpend, archivedByModule, onToggleComplete, onCardClick, onGoToPipeline }: ModulesPanelProps) {
   const [verTodas, setVerTodas] = useState(false);
 
   const { abertas, porModulo, feitasPorModulo } = useMemo(() => {
@@ -143,7 +145,7 @@ export function ModulesPanel({ modules, columns, moduleSpend, onToggleComplete, 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
         {modules.map((m) => {
           const lista = porModulo.get(m.id) ?? [];
-          const feitas = feitasPorModulo.get(m.id) ?? 0;
+          const feitas = (feitasPorModulo.get(m.id) ?? 0) + (archivedByModule?.[m.id] ?? 0);
           const total = lista.length + feitas;
           const pct = total ? Math.round((feitas / total) * 100) : 0;
           const atrasadas = lista.filter((i) => i.atrasada).length;

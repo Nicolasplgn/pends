@@ -17,6 +17,8 @@ interface PulseChartProps {
   columns: KanbanColumn[];
   selectedMonth: number;
   selectedYear: number;
+  /** Arquivadas por mês ("AAAA-M"): o quadro só tem as que ainda não foram arquivadas. */
+  archivedByMonth?: Record<string, { criadas: number; concluidas: number }>;
 }
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
@@ -25,7 +27,7 @@ const compact = (v: number) =>
 
 type Series = "dinheiro" | "pendencias" | "tudo";
 
-export function PulseChart({ finance, columns, selectedMonth, selectedYear }: PulseChartProps) {
+export function PulseChart({ finance, columns, selectedMonth, selectedYear, archivedByMonth }: PulseChartProps) {
   const [series, setSeries] = useState<Series>("tudo");
 
   const data = useMemo(() => {
@@ -43,18 +45,19 @@ export function PulseChart({ finance, columns, selectedMonth, selectedYear }: Pu
         return x.getFullYear() === y && x.getMonth() === m;
       };
       const h = months.find((x) => x.year === y && x.month === m);
+      const arq = archivedByMonth?.[`${y}-${m}`];
       return {
         offset,
         name: `${MONTH_NAMES[m].slice(0, 3)}${m === 0 ? `/${String(y).slice(2)}` : ""}${offset > 0 ? "*" : ""}`,
         entradas: h?.income ?? 0,
         saidas: h?.expense ?? 0,
         saldo: h?.balance ?? 0,
-        criadas: cards.filter((c) => inMonth(c.createdAt)).length,
-        concluidas: cards.filter((c) => (c.completed || c.isDone) && inMonth(c.completedAt ?? (c.isDone ? c.updatedAt : null))).length,
+        criadas: cards.filter((c) => inMonth(c.createdAt)).length + (arq?.criadas ?? 0),
+        concluidas: cards.filter((c) => (c.completed || c.isDone) && inMonth(c.completedAt ?? (c.isDone ? c.updatedAt : null))).length + (arq?.concluidas ?? 0),
         prazos: cards.filter((c) => !c.completed && !c.isDone && inMonth(c.dueDate)).length,
       };
     });
-  }, [finance, columns, selectedMonth, selectedYear]);
+  }, [finance, columns, selectedMonth, selectedYear, archivedByMonth]);
 
   const insights = useMemo(() => {
     const cur = data.find((d) => d.offset === 0)!;

@@ -185,11 +185,16 @@ export async function getDashboardStats() {
     include: { module: true, column: true }
   });
   const modules = await prisma.module.findMany();
+  // Concluídas que foram para o Arquivo de concluídos continuam contando como feitas.
+  const archive = await prisma.cardArchive.findMany({
+    select: { moduleTitle: true, createdAt: true, completedAt: true, archivedAt: true },
+  });
 
   const now = new Date();
-  const total = cards.length;
-  
-  const completed = cards.filter(c => c.completed || c.column?.isDone).length;
+  const archived = archive.length;
+  const total = cards.length + archived;
+
+  const completed = cards.filter(c => c.completed || c.column?.isDone).length + archived;
   const inProgress = cards.filter(c => !c.completed && !c.column?.isDone && c.column?.order !== 0).length;
   const todo = total - completed - inProgress;
   const urgent = cards.filter(c => c.priority === "Urgente" && !c.completed && !c.column?.isDone).length;
@@ -199,15 +204,18 @@ export async function getDashboardStats() {
 
   const moduleMetrics = modules.map(m => {
     const modCards = cards.filter(c => c.moduleId === m.id);
-    const modDone = modCards.filter(c => c.completed || c.column?.isDone).length;
+    const modArchived = archive.filter(a => a.moduleTitle === m.title).length;
+    const modTotal = modCards.length + modArchived;
+    const modDone = modCards.filter(c => c.completed || c.column?.isDone).length + modArchived;
     return {
       id: m.id,
       title: m.title,
       color: m.color,
-      total: modCards.length,
+      total: modTotal,
       done: modDone,
-      pending: modCards.length - modDone,
-      percent: modCards.length > 0 ? Math.round((modDone / modCards.length) * 100) : 0
+      archived: modArchived,
+      pending: modTotal - modDone,
+      percent: modTotal > 0 ? Math.round((modDone / modTotal) * 100) : 0
     };
   });
 
@@ -224,7 +232,18 @@ export async function getDashboardStats() {
       moduleColor: c.module?.color || "#64748b"
     }));
 
-  return { total, completed, inProgress, todo, urgent, overdue, completionRate, moduleMetrics, upcomingDeadlines };
+  // Arquivadas por mês (para o Pulso): criadas e concluídas, chave "AAAA-M" (mês 0-11)
+  const archivedByMonth: Record<string, { criadas: number; concluidas: number }> = {};
+  const bump = (d: Date, k: "criadas" | "concluidas") => {
+    const key = `${d.getFullYear()}-${d.getMonth()}`;
+    (archivedByMonth[key] ??= { criadas: 0, concluidas: 0 })[k]++;
+  };
+  for (const a of archive) {
+    bump(a.createdAt, "criadas");
+    bump(a.completedAt ?? a.archivedAt, "concluidas");
+  }
+
+  return { total, completed, archived, inProgress, todo, urgent, overdue, completionRate, moduleMetrics, upcomingDeadlines, archivedByMonth };
 }
 
 /** Seção "Eu" do Analytics: resumo do conector pessoal (cache de 5 min, nunca lança erro). */

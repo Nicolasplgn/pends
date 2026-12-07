@@ -149,7 +149,7 @@ export async function compareClickup() {
     // Concluídas que já foram para o Arquivo de concluídos: contam como feitas, não como faltando.
     prisma.cardArchive.findMany({
       where: { moduleTitle: TRABALHO },
-      select: { id: true, title: true, notes: true, projectTitle: true, completedAt: true, archivedAt: true },
+      select: { id: true, title: true, notes: true },
     }),
     prisma.clickupTask.findFirst({ orderBy: { syncedAt: "desc" }, select: { syncedAt: true } }),
   ]);
@@ -213,22 +213,6 @@ export async function compareClickup() {
     else emDia++;
   }
 
-  // O que já foi feito no trabalho da Wave (Pends): concluídas ainda no quadro + as que foram para o arquivo.
-  const now = new Date();
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  const waveDone = await prisma.card.findMany({
-    where: { module: { title: TRABALHO }, project: { title: PROJETO_WAVE }, completed: true },
-    select: { completedAt: true, updatedAt: true },
-  });
-  const waveArchived = archived.filter((a) => a.projectTitle === PROJETO_WAVE);
-  const feitas = {
-    total: waveDone.length + waveArchived.length,
-    arquivadas: waveArchived.length,
-    noMes:
-      waveDone.filter((c) => (c.completedAt ?? c.updatedAt) >= monthStart).length +
-      waveArchived.filter((a) => (a.completedAt ?? a.archivedAt) >= monthStart).length,
-  };
-
   return {
     syncedAt: last?.syncedAt.toISOString() ?? null,
     total: tasks.length,
@@ -236,7 +220,6 @@ export async function compareClickup() {
     concluidaNoPendsAbertaNoClickup,
     concluidaNoClickupAbertaNoPends,
     emDia,
-    feitas,
     vinculos,
   };
 }

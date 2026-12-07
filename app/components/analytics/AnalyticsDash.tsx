@@ -353,7 +353,7 @@ export function AnalyticsDash({
           </div>
           <div className="text-3xl sm:text-4xl font-mono font-black text-white">{stats.completionRate}%</div>
           <div className="text-[10px] text-slate-400 mt-1 font-mono uppercase tracking-wider">
-            {stats.completed} de {stats.total} tarefas
+            {stats.completed} de {stats.total} tarefas{stats.archived ? ` · ${stats.archived} arquivadas` : ""}
           </div>
         </div>
 
@@ -389,7 +389,7 @@ export function AnalyticsDash({
       </div>
 
       {/* PULSO: DINHEIRO + PENDÊNCIAS MÊS A MÊS */}
-      <PulseChart finance={finance} columns={columns} selectedMonth={selectedMonth} selectedYear={selectedYear} />
+      <PulseChart finance={finance} columns={columns} selectedMonth={selectedMonth} selectedYear={selectedYear} archivedByMonth={stats.archivedByMonth} />
         </>
       )}
 
@@ -399,6 +399,7 @@ export function AnalyticsDash({
         modules={modules}
         columns={columns}
         moduleSpend={finance?.moduleSpend}
+        archivedByModule={Object.fromEntries(stats.moduleMetrics.map((m) => [m.id, m.archived]))}
         onToggleComplete={onToggleComplete}
         onCardClick={onCardClick}
         onGoToPipeline={onGoToPipeline}
