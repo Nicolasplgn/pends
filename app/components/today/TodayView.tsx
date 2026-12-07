@@ -13,6 +13,7 @@ import { brl, daysUntil, fmtDate } from "../finances/format";
 /** Valor redondo para os quadros (cabe no celular): R$ 980 · R$ 1.250 */
 const brlRound = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 import { TransactionModal, type TxModalDefaults } from "../finances/modals/TransactionModal";
+import { ClickupPanel } from "./ClickupPanel";
 
 type Kind = "pay" | "receive" | "task";
 type Filter = "all" | Kind;
@@ -293,6 +294,8 @@ export function TodayView({ modules, onOpenCard, onNewCard, onGoTo, onExternalCh
         >
           ver todas as pendências no Pipeline <ChevronRight size={12} />
         </button>
+
+        <ClickupPanel onChanged={() => { onExternalChange(); void load(); }} />
       </div>
 
       <TransactionModal
