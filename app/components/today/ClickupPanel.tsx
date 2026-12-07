@@ -67,6 +67,9 @@ export function ClickupPanel({ onChanged, onData }: { onChanged: () => void; onD
           <p className="text-[10px] font-mono text-slate-500 mt-0.5">
             {data.total} no ClickUp · {data.emDia} em dia · atualizado {quando(data.syncedAt)}
           </p>
+          <p className="text-[10px] font-mono text-emerald-400/80 mt-0.5" title="Pendências da Wave concluídas no Pends (no quadro e no Arquivo de concluídos)">
+            ✓ {data.feitas.total} feitas · {data.feitas.arquivadas} arquivadas · {data.feitas.noMes} este mês
+          </p>
         </div>
         <button
           type="button"
@@ -124,8 +127,8 @@ export function ClickupPanel({ onChanged, onData }: { onChanged: () => void; onD
 
         {data.concluidaNoPendsAbertaNoClickup.length > 0 && (
           <Group title={`Concluída no Pends, aberta no ClickUp · ${data.concluidaNoPendsAbertaNoClickup.length}`} tone="text-violet-300">
-            {data.concluidaNoPendsAbertaNoClickup.map(({ task }) => (
-              <Row key={task.id} task={task} />
+            {data.concluidaNoPendsAbertaNoClickup.map(({ task, pendencia }) => (
+              <Row key={task.id} task={task} note={pendencia.arquivada ? "arquivada no Pends" : undefined} />
             ))}
           </Group>
         )}

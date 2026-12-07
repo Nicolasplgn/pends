@@ -127,12 +127,12 @@ function similarity(a: Set<string>, b: Set<string>) {
 
 const MIN_SIMILARITY = 0.6;
 
-type CardLite = { id: string; title: string; description: string | null; completed: boolean };
+type CardLite = { id: string; title: string; description: string | null; completed: boolean; archived?: boolean };
 export type ClickupTaskView = {
   id: string; name: string; status: string; list: string; url: string;
   dueDate: string | null; tags: string[]; priority: string | null; updatedAt: string;
 };
-type Pair = { task: ClickupTaskView; pendencia: { id: string; titulo: string } };
+type Pair = { task: ClickupTaskView; pendencia: { id: string; titulo: string; arquivada: boolean } };
 
 function view(t: { id: string; name: string; status: string; list: string; url: string; dueDate: Date | null; tags: string[]; priority: string | null; updatedAt: Date }): ClickupTaskView {
   return { ...t, dueDate: t.dueDate?.toISOString() ?? null, updatedAt: t.updatedAt.toISOString() };
@@ -140,14 +140,23 @@ function view(t: { id: string; name: string; status: string; list: string; url: 
 
 /** Compara a última foto do ClickUp com as pendências do módulo Trabalho. */
 export async function compareClickup() {
-  const [tasks, cards, last] = await Promise.all([
+  const [tasks, live, archived, last] = await Promise.all([
     prisma.clickupTask.findMany({ orderBy: [{ list: "asc" }, { name: "asc" }] }),
     prisma.card.findMany({
       where: { module: { title: TRABALHO } },
       select: { id: true, title: true, description: true, completed: true },
     }),
+    // Concluídas que já foram para o Arquivo de concluídos: contam como feitas, não como faltando.
+    prisma.cardArchive.findMany({
+      where: { moduleTitle: TRABALHO },
+      select: { id: true, title: true, notes: true, projectTitle: true, completedAt: true, archivedAt: true },
+    }),
     prisma.clickupTask.findFirst({ orderBy: { syncedAt: "desc" }, select: { syncedAt: true } }),
   ]);
+  const cards: CardLite[] = [
+    ...live,
+    ...archived.map((a) => ({ id: a.id, title: a.title, description: a.notes, completed: true, archived: true })),
+  ];
 
   const cardWords = new Map(cards.map((c) => [c.id, words(c.title)]));
   const used = new Set<string>();
@@ -192,17 +201,33 @@ export async function compareClickup() {
     const c = match.get(t.id);
     const done = clickupDone(t.status);
     const waiting = clickupWaiting(t.status);
-    if (c) vinculos.push({ cardId: c.id, taskId: t.id, status: t.status, url: t.url, list: t.list, done, waiting });
+    if (c && !c.archived) vinculos.push({ cardId: c.id, taskId: t.id, status: t.status, url: t.url, list: t.list, done, waiting });
     if (!c) {
       if (!done) faltaNoPends.push(view(t));
       continue;
     }
-    const pair = { task: view(t), pendencia: { id: c.id.slice(0, 8), titulo: c.title } };
+    const pair = { task: view(t), pendencia: { id: c.id.slice(0, 8), titulo: c.title, arquivada: !!c.archived } };
     if (waiting) emDia++;
     else if (c.completed && !done) concluidaNoPendsAbertaNoClickup.push(pair);
     else if (!c.completed && done) concluidaNoClickupAbertaNoPends.push(pair);
     else emDia++;
   }
+
+  // O que já foi feito no trabalho da Wave (Pends): concluídas ainda no quadro + as que foram para o arquivo.
+  const now = new Date();
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const waveDone = await prisma.card.findMany({
+    where: { module: { title: TRABALHO }, project: { title: PROJETO_WAVE }, completed: true },
+    select: { completedAt: true, updatedAt: true },
+  });
+  const waveArchived = archived.filter((a) => a.projectTitle === PROJETO_WAVE);
+  const feitas = {
+    total: waveDone.length + waveArchived.length,
+    arquivadas: waveArchived.length,
+    noMes:
+      waveDone.filter((c) => (c.completedAt ?? c.updatedAt) >= monthStart).length +
+      waveArchived.filter((a) => (a.completedAt ?? a.archivedAt) >= monthStart).length,
+  };
 
   return {
     syncedAt: last?.syncedAt.toISOString() ?? null,
@@ -211,6 +236,7 @@ export async function compareClickup() {
     concluidaNoPendsAbertaNoClickup,
     concluidaNoClickupAbertaNoPends,
     emDia,
+    feitas,
     vinculos,
   };
 }
