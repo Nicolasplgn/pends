@@ -8,6 +8,7 @@
 import { randomUUID } from "crypto";
 import { prisma } from "../prisma";
 import { invoiceDueDate, invoiceFor, parseMonthKey, shiftMonthKey } from "../invoice";
+import { afterStageChange } from "./clickup-sync";
 
 export const CURRENT_USER = "Nicolas";
 
@@ -665,7 +666,7 @@ export async function spawnDueRecurring(today: Date = todayMidday()) {
  * Retorna false se já estava nessa etapa.
  */
 export async function moveCardCore(cardId: string, newColumnId: string, user: string = CURRENT_USER) {
-  const card = await prisma.card.findUnique({ where: { id: cardId } });
+  const card = await prisma.card.findUnique({ where: { id: cardId }, include: { column: { select: { title: true } } } });
   const newCol = await prisma.column.findUnique({ where: { id: newColumnId } });
   if (!card || !newCol) throw new Error("Pendência ou etapa não encontrada.");
   if (card.columnId === newColumnId) return false;
@@ -688,6 +689,8 @@ export async function moveCardCore(cardId: string, newColumnId: string, user: st
     },
   });
   if (isNowCompleted && !card.completed) await payLinkedTransactions(cardId);
+  // Entrou em "Aguardando confirmação": o ClickUp vai para "3 git" (depois da resposta, sem travar)
+  await afterStageChange(cardId, card.column?.title, newCol.title);
   return true;
 }
 

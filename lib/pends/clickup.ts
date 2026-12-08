@@ -74,6 +74,18 @@ export function clickupWaiting(status: string) {
   return /\bgit\b|aguard|review|revis/i.test(status);
 }
 
+/**
+ * Como uma pendência casada com uma tarefa do ClickUp está. "Aguardando confirmação" no Pends ↔ "3 git" no ClickUp
+ * é alinhado (o Pends manda o ClickUp para "3 git" ao entrar nessa etapa); "3 git" também casa com concluída.
+ */
+export function clickupPairState(cardCompleted: boolean, status: string): "emDia" | "concluidaNoPends" | "concluidaNoClickup" {
+  if (clickupWaiting(status)) return "emDia";
+  const done = clickupDone(status);
+  if (cardCompleted && !done) return "concluidaNoPends";
+  if (!cardCompleted && done) return "concluidaNoClickup";
+  return "emDia";
+}
+
 /** Troca a foto guardada pela atual: o que saiu do ClickUp (ou deixou de ser meu) sai daqui. */
 export async function saveClickupSnapshot(tasks: ClickupTaskInput[]) {
   const now = new Date();
@@ -207,9 +219,9 @@ export async function compareClickup() {
       continue;
     }
     const pair = { task: view(t), pendencia: { id: c.id.slice(0, 8), titulo: c.title, arquivada: !!c.archived } };
-    if (waiting) emDia++;
-    else if (c.completed && !done) concluidaNoPendsAbertaNoClickup.push(pair);
-    else if (!c.completed && done) concluidaNoClickupAbertaNoPends.push(pair);
+    const state = clickupPairState(c.completed, t.status);
+    if (state === "concluidaNoPends") concluidaNoPendsAbertaNoClickup.push(pair);
+    else if (state === "concluidaNoClickup") concluidaNoClickupAbertaNoPends.push(pair);
     else emDia++;
   }
 

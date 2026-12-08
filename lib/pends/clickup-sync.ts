@@ -1,0 +1,169 @@
+// lib/pends/clickup-sync.ts
+// Pends → ClickUp (pelo conector Eu): quando uma pendência do Trabalho ENTRA em "Aguardando confirmação"
+// (mandei ao Sirlovani), o Pends pede ao Eu para mover a tarefa do ClickUp para "3 git".
+// - A mudança no Pends já foi gravada antes; isto roda depois (after) e nunca desfaz nem lança erro.
+// - Só pendências do módulo Trabalho com link do ClickUp na descrição. Sem link, não faz nada.
+// - O resultado vira uma nota na pendência ("08/12: ClickUp → 3 git").
+// SEM autenticação de usuário: quem chama (actions, MCP) já checou o acesso.
+
+import { getVercelOidcToken } from "@vercel/oidc";
+import { prisma } from "../prisma";
+
+const EU_STATUS_URL = "https://eu-mcp.vercel.app/api/clickup/status";
+const TIMEOUT_MS = 15000;
+const DEDUP_MS = 2 * 60 * 1000;
+export const STATUS_AGUARDANDO = "3 git";
+const MODULO_TRABALHO = "Trabalho";
+
+/** "⏳ Aguardando confirmação" (com ou sem emoji/acento). */
+export function isAguardandoConfirmacao(stageTitle: string) {
+  const t = stageTitle.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  return /aguardando\s+confirma/.test(t);
+}
+
+/** Primeiro link de tarefa do ClickUp na descrição (https://app.clickup.com/t/<id> ou /t/<time>/<id>). */
+export function clickupLinkFrom(description: string | null | undefined) {
+  const m = description?.match(/https?:\/\/app\.clickup\.com\/t\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)?/);
+  return m?.[0] ?? null;
+}
+
+/** Resposta do Eu, já normalizada. */
+export type EuStatusResult =
+  | { kind: "ok"; jaEstava: boolean; para: string }
+  | { kind: "recusado"; erro: string }
+  | { kind: "falha"; erro: string };
+
+export type SyncInput = {
+  cardId: string;
+  moduleTitle: string | null | undefined;
+  description: string | null | undefined;
+  fromStage: string | null | undefined;
+  toStage: string;
+};
+
+export type SyncDeps = {
+  callEu: (tarefa: string, status: string) => Promise<EuStatusResult>;
+  addNote: (cardId: string, line: string) => Promise<void>;
+  now: () => Date;
+};
+
+export type SyncOutcome =
+  | { feito: false; motivo: "nao_entrou_na_etapa" | "nao_e_trabalho" | "sem_link" | "repetido" }
+  | { feito: true; resultado: EuStatusResult; nota: string };
+
+/** Uma linha só, curta: textos que vêm de fora não viram parágrafos na pendência. */
+const clean = (s: string) => s.replace(/\s+/g, " ").trim().slice(0, 160) || "erro desconhecido";
+
+export function noteFor(r: EuStatusResult, now: Date) {
+  const dia = now.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
+  if (r.kind === "ok") return r.jaEstava ? `${dia}: ClickUp já estava em ${r.para}` : `${dia}: ClickUp → ${r.para}`;
+  if (r.kind === "recusado") return `${dia}: ClickUp não mudou (${clean(r.erro)})`;
+  return `${dia}: ClickUp não atualizado: ${clean(r.erro)}`;
+}
+
+// Mesma entrada na etapa (duplo clique, retry) dentro de 2 min: chama o Eu uma vez só.
+const recent = new Map<string, number>();
+export function _resetDedup() {
+  recent.clear();
+}
+
+/**
+ * Regra pura (testável): decide se chama o Eu e grava a nota. Nunca lança erro.
+ * Chame DEPOIS de gravar a nova etapa.
+ */
+export async function syncClickupOnStageEntry(i: SyncInput, deps: SyncDeps): Promise<SyncOutcome> {
+  if (!isAguardandoConfirmacao(i.toStage) || (i.fromStage && isAguardandoConfirmacao(i.fromStage))) {
+    return { feito: false, motivo: "nao_entrou_na_etapa" };
+  }
+  if ((i.moduleTitle ?? "").trim().toLowerCase() !== MODULO_TRABALHO.toLowerCase()) return { feito: false, motivo: "nao_e_trabalho" };
+  const link = clickupLinkFrom(i.description);
+  if (!link) return { feito: false, motivo: "sem_link" };
+
+  const key = `${i.cardId}|${link}`;
+  const t = deps.now().getTime();
+  for (const [k, at] of recent) if (t - at > DEDUP_MS) recent.delete(k);
+  if (recent.has(key)) return { feito: false, motivo: "repetido" };
+  recent.set(key, t);
+
+  let resultado: EuStatusResult;
+  try {
+    resultado = await deps.callEu(link, STATUS_AGUARDANDO);
+  } catch (e) {
+    resultado = { kind: "falha", erro: e instanceof Error ? e.message : String(e) };
+  }
+  const nota = noteFor(resultado, deps.now());
+  try {
+    await deps.addNote(i.cardId, nota);
+  } catch (e) {
+    console.error("ClickUp: não deu para gravar a nota na pendência", e);
+  }
+  return { feito: true, resultado, nota };
+}
+
+/** POST no Eu com o token OIDC da Vercel (igual a /api/clickup). */
+export async function callEuClickupStatus(tarefa: string, status: string): Promise<EuStatusResult> {
+  if (process.env.VERCEL !== "1" && !process.env.VERCEL_OIDC_TOKEN) {
+    return { kind: "falha", erro: "sem VERCEL_OIDC_TOKEN neste ambiente" };
+  }
+  try {
+    const token = await getVercelOidcToken();
+    const res = await fetch(EU_STATUS_URL, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ tarefa, status }),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      cache: "no-store",
+    });
+    const body = (await res.json().catch(() => ({}))) as { erro?: unknown; ja_estava?: unknown; para?: unknown };
+    const erro = typeof body.erro === "string" ? body.erro : `o Eu respondeu ${res.status}`;
+    if (res.status === 200) return { kind: "ok", jaEstava: body.ja_estava === true, para: typeof body.para === "string" ? clean(body.para) : status };
+    if (res.status === 409) return { kind: "recusado", erro };
+    return { kind: "falha", erro };
+  } catch (e) {
+    const erro =
+      e instanceof Error && (e.name === "TimeoutError" || e.name === "AbortError") ? "o Eu demorou mais de 15 s" : e instanceof Error ? e.message : "erro de rede";
+    return { kind: "falha", erro };
+  }
+}
+
+/** Acrescenta a linha no fim da descrição (como a `nota` do MCP) e registra no histórico. */
+async function appendNote(cardId: string, line: string) {
+  const cur = await prisma.card.findUnique({ where: { id: cardId }, select: { description: true } });
+  if (!cur) return;
+  const description = [(cur.description ?? "").replace(/\s+$/, ""), line].filter(Boolean).join("\n");
+  await prisma.card.update({
+    where: { id: cardId },
+    data: { description, history: { create: { action: "ClickUp", details: line, user: "Pends" } } },
+  });
+}
+
+const defaultDeps: SyncDeps = { callEu: callEuClickupStatus, addNote: appendNote, now: () => new Date() };
+
+/**
+ * Chame depois de gravar a troca de etapa (quadro, mover_pendencia...). Roda após a resposta
+ * (next/server `after`), então não trava a tela; fora de uma requisição roda em segundo plano.
+ */
+export async function afterStageChange(cardId: string, fromStage: string | null | undefined, toStage: string) {
+  if (!isAguardandoConfirmacao(toStage)) return;
+  const run = async () => {
+    try {
+      const card = await prisma.card.findUnique({
+        where: { id: cardId },
+        select: { description: true, module: { select: { title: true } } },
+      });
+      if (!card) return;
+      await syncClickupOnStageEntry(
+        { cardId, moduleTitle: card.module?.title, description: card.description, fromStage, toStage },
+        defaultDeps
+      );
+    } catch (e) {
+      console.error("ClickUp: falha ao sincronizar a etapa", e);
+    }
+  };
+  try {
+    const { after } = await import("next/server");
+    after(run);
+  } catch {
+    void run();
+  }
+}
