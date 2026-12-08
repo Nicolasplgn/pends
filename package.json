@@ -10,6 +10,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:status": "prisma migrate status",
     "test:cofre": "tsx --test lib/cofre/crypto.test.ts",
+    "test:clickup": "tsx --test lib/pends/clickup-sync.test.ts",
     "cofre:recifrar": "tsx scripts/cofre-recifrar.ts"
   },
   "dependencies": {

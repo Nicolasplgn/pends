@@ -11,6 +11,7 @@ import * as cofre from "../lib/cofre/service";
 import { lerCsvDeSenhas } from "../lib/cofre/csv";
 import { emitirReauth, encerrarReauth, reauthAte } from "../lib/cofre/reauth";
 import { invoiceDueDate, invoiceFor, invoiceClosingDate, monthKey } from "../lib/invoice";
+import { afterStageChange } from "../lib/pends/clickup-sync";
 import {
   CURRENT_USER, parseLocalDateToMidday, round2, safeYearMonth, monthRange, todayMidday,
   stripInstallmentSuffix, txInclude, spawnDueRoutines, placeOnInvoice, cardFor,
@@ -284,7 +285,7 @@ export async function moveCard(cardId: string, newColumnId: string) {
 export async function reorderColumnCards(columnId: string, orderedIds: string[], movedCardId: string) {
   await requireAuth();
   const [card, col] = await Promise.all([
-    prisma.card.findUnique({ where: { id: movedCardId } }),
+    prisma.card.findUnique({ where: { id: movedCardId }, include: { column: { select: { title: true } } } }),
     prisma.column.findUnique({ where: { id: columnId } }),
   ]);
   if (!card || !col) return;
@@ -317,6 +318,7 @@ export async function reorderColumnCards(columnId: string, orderedIds: string[],
   );
 
   if (changedColumn && nowCompleted && !card.completed) await payLinkedTransactions(movedCardId);
+  if (changedColumn) await afterStageChange(movedCardId, card.column?.title, col.title);
   revalidatePath("/");
 }
 
