@@ -23,21 +23,36 @@ export const clickupTaskSchema = z.object({
   priority: z.string().max(40).nullable().optional(),
   updatedAt: z.iso.datetime({ offset: true }),
 });
-export const clickupSyncSchema = z.object({ tasks: z.array(clickupTaskSchema).max(2000) });
+export const clickupSyncSchema = z.object({
+  tasks: z.array(clickupTaskSchema).max(2000),
+  /** Quando o Eu leu o ClickUp (ISO). Opcional: Eu antigo não manda. */
+  lido_em: z.iso.datetime({ offset: true }).optional(),
+});
+
+/** URL do Eu: com `fresh` o Eu ignora o cache de 15 s dele e lê o ClickUp na hora. */
+export function euClickupUrl(fresh = false) {
+  return fresh ? `${EU_CLICKUP_URL}?fresh=1` : EU_CLICKUP_URL;
+}
+
+/** Hora da leitura que vale: a do Eu (sem passar de agora); sem ela, agora. */
+export function readAtFrom(lidoEm: string | undefined, now = new Date()) {
+  const d = lidoEm ? new Date(lidoEm) : null;
+  return d && !Number.isNaN(d.getTime()) && d.getTime() <= now.getTime() ? d : now;
+}
 
 export type ClickupRefresh =
   | { estado: "ok"; tarefas: number }
   | { estado: "dev" | "indisponivel"; motivo: string };
 
-/** Pede ao Eu as tarefas do ClickUp atribuídas a mim e guarda a foto. Nunca lança erro. */
-export async function refreshClickupFromEu(): Promise<ClickupRefresh> {
+/** Pede ao Eu as tarefas do ClickUp atribuídas a mim e guarda a foto. Nunca lança erro. `fresh`: sem cache do Eu. */
+export async function refreshClickupFromEu(opts: { fresh?: boolean } = {}): Promise<ClickupRefresh> {
   const naVercel = process.env.VERCEL === "1";
   if (!naVercel && !process.env.VERCEL_OIDC_TOKEN) {
     return { estado: "dev", motivo: "Sem VERCEL_OIDC_TOKEN neste ambiente (rode `vercel env pull`). Mostrando a última foto." };
   }
   try {
     const token = await getVercelOidcToken();
-    const res = await fetch(EU_CLICKUP_URL, {
+    const res = await fetch(euClickupUrl(opts.fresh), {
       headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
       signal: AbortSignal.timeout(TIMEOUT_MS),
       cache: "no-store",
@@ -45,7 +60,7 @@ export async function refreshClickupFromEu(): Promise<ClickupRefresh> {
     if (!res.ok) throw new Error(`o Eu respondeu ${res.status}`);
     const parsed = clickupSyncSchema.safeParse(await res.json());
     if (!parsed.success) throw new Error("o Eu mandou as tarefas num formato inesperado");
-    await saveClickupSnapshot(parsed.data.tasks);
+    await saveClickupSnapshot(parsed.data.tasks, readAtFrom(parsed.data.lido_em));
     return { estado: "ok", tarefas: parsed.data.tasks.length };
   } catch (e) {
     const motivo =
@@ -87,8 +102,8 @@ export function clickupPairState(cardCompleted: boolean, status: string): "emDia
 }
 
 /** Troca a foto guardada pela atual: o que saiu do ClickUp (ou deixou de ser meu) sai daqui. */
-export async function saveClickupSnapshot(tasks: ClickupTaskInput[]) {
-  const now = new Date();
+export async function saveClickupSnapshot(tasks: ClickupTaskInput[], readAt: Date = new Date()) {
+  const now = readAt;
   await prisma.$transaction([
     prisma.clickupTask.deleteMany({ where: { id: { notIn: tasks.map((t) => t.id) } } }),
     ...tasks.map((t) => {
