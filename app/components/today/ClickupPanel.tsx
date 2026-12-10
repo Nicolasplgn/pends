@@ -8,10 +8,13 @@ export type ClickupPanelData = Awaited<ReturnType<typeof getClickupPanel>>;
 type Panel = ClickupPanelData;
 type Task = Panel["faltaNoPends"][number];
 
+/** "às 14:32" se foi hoje; senão "07/12 às 14:32". É a hora em que o Eu leu o ClickUp. */
 function quando(iso: string | null) {
   if (!iso) return "nunca";
   const d = new Date(iso);
-  return d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  const hora = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  if (d.toDateString() === new Date().toDateString()) return `às ${hora}`;
+  return `${d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })} às ${hora}`;
 }
 
 /** ClickUp × Pends: tarefas da Wave atribuídas a mim que faltam ou divergem no Pends. */

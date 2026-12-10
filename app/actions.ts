@@ -1554,7 +1554,7 @@ export async function sendTransactionToKanban(id: string) {
 /** Comparação ClickUp × Pends. Com refresh, pede ao Eu as tarefas do ClickUp antes. */
 export async function getClickupPanel(refresh = false) {
   await requireAuth();
-  const atualizacao = refresh ? await refreshClickupFromEu() : null;
+  const atualizacao = refresh ? await refreshClickupFromEu({ fresh: true }) : null;
   return { atualizacao, ...(await compareClickup()) };
 }
 

@@ -10,7 +10,7 @@ import {
   type EuStatusResult,
   type SyncDeps,
 } from "./clickup-sync";
-import { clickupPairState } from "./clickup";
+import { clickupPairState, clickupSyncSchema, euClickupUrl, readAtFrom } from "./clickup";
 
 const AGUARDANDO = "⏳ Aguardando confirmação";
 const LINK = "https://app.clickup.com/t/86abc123";
@@ -124,4 +124,20 @@ test("painel: Aguardando confirmação/concluída ↔ 3 git é alinhado", () => 
   assert.equal(clickupPairState(true, "1 abert0"), "concluidaNoPends");
   assert.equal(clickupPairState(false, "completo"), "concluidaNoClickup");
   assert.equal(clickupPairState(false, "1 abert0"), "emDia");
+});
+
+test("Atualizar: com fresh a URL do Eu leva ?fresh=1; sem fresh, não", () => {
+  assert.equal(euClickupUrl(true), "https://eu-mcp.vercel.app/api/clickup?fresh=1");
+  assert.equal(euClickupUrl(false), "https://eu-mcp.vercel.app/api/clickup");
+  assert.equal(euClickupUrl(), "https://eu-mcp.vercel.app/api/clickup");
+});
+
+test("resposta do Eu: lido_em é opcional e vira a hora do painel (nunca no futuro)", () => {
+  assert.equal(clickupSyncSchema.safeParse({ tasks: [] }).success, true);
+  assert.equal(clickupSyncSchema.safeParse({ tasks: [], lido_em: "2026-12-10T14:32:00.000Z" }).success, true);
+  assert.equal(clickupSyncSchema.safeParse({ tasks: [], lido_em: "ontem" }).success, false);
+  const now = new Date("2026-12-10T15:00:00Z");
+  assert.equal(readAtFrom("2026-12-10T14:32:00.000Z", now).toISOString(), "2026-12-10T14:32:00.000Z");
+  assert.equal(readAtFrom(undefined, now), now);
+  assert.equal(readAtFrom("2030-01-01T00:00:00.000Z", now), now);
 });
