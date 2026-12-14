@@ -121,7 +121,7 @@ export function KanbanBoard({
   const [clickupIssues, setClickupIssues] = useState(0);
   const applyClickup = useCallback((p: ClickupPanelData) => {
     setClickupLinks(new Map(p.vinculos.map((v) => [v.cardId, v])));
-    setClickupIssues(p.faltaNoPends.length + p.concluidaNoPendsAbertaNoClickup.length + p.concluidaNoClickupAbertaNoPends.length + p.rejeitadaNoClickupAbertaNoPends.length);
+    setClickupIssues(p.faltaNoPends.length + p.concluidaNoPendsAbertaNoClickup.length + p.concluidaNoClickupAbertaNoPends.length + p.rejeitadaNoClickupAbertaNoPends.length + p.reabertaNoClickup.length);
   }, []);
   // Última foto do ClickUp (sem chamar o Eu): selo nos cards e contador no menu
   useEffect(() => {

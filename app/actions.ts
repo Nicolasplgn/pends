@@ -6,7 +6,9 @@ import { Prisma } from "@prisma/client";
 import { cookies } from "next/headers";
 import { SESSION_COOKIE, attemptLogin, isAuthenticated, requireAuth, sessionCookieOptions } from "../lib/session";
 import { obterResumoEu } from "../lib/eu";
-import { compareClickup, createMissingFromClickup, refreshClickupFromEu } from "../lib/pends/clickup";
+import {
+  compareClickup, concludeFromClickup, createMissingFromClickup, refreshClickupFromEu, returnReopenedToQueue,
+} from "../lib/pends/clickup";
 import * as cofre from "../lib/cofre/service";
 import { lerCsvDeSenhas } from "../lib/cofre/csv";
 import { emitirReauth, encerrarReauth, reauthAte } from "../lib/cofre/reauth";
@@ -1555,7 +1557,26 @@ export async function sendTransactionToKanban(id: string) {
 export async function getClickupPanel(refresh = false) {
   await requireAuth();
   const atualizacao = refresh ? await refreshClickupFromEu({ fresh: true }) : null;
-  return { atualizacao, ...(await compareClickup()) };
+  // Tarefa que voltou para aberta no ClickUp volta para Solicitação (só com leitura nova)
+  const reabertas = atualizacao?.estado === "ok" ? await returnReopenedToQueue("automaticas") : 0;
+  if (reabertas) revalidatePath("/");
+  return { atualizacao, reabertas, ...(await compareClickup()) };
+}
+
+/** Botão "concluir" do painel ClickUp × Pends. */
+export async function concludeClickupCards(cardIds: string[]) {
+  await requireAuth();
+  const done = await concludeFromClickup(cardIds.slice(0, 100));
+  revalidatePath("/");
+  return { done };
+}
+
+/** Botão "voltar" do painel: pendência aguardando cuja tarefa está aberta no ClickUp. */
+export async function returnClickupCards(cardIds: string[]) {
+  await requireAuth();
+  const moved = await returnReopenedToQueue(cardIds.slice(0, 100));
+  revalidatePath("/");
+  return { moved };
 }
 
 /** Cria no Pends (Trabalho / Wave) as tarefas do ClickUp escolhidas que ainda faltam. */

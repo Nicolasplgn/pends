@@ -168,7 +168,16 @@ async function currentTaskStatus(link: string) {
   return task?.status ?? null;
 }
 
-const defaultDeps: SyncDeps = { taskStatus: currentTaskStatus, callEu: callEuClickupStatus, addNote: appendNote, now: () => new Date() };
+/** Chama o Eu e, se deu certo, já põe o novo status na foto (o selo do card mostra na hora). */
+async function callEuAndRemember(tarefa: string, status: string) {
+  const r = await callEuClickupStatus(tarefa, status);
+  if (r.kind === "ok") {
+    await prisma.clickupTask.updateMany({ where: { id: clickupTaskId(tarefa) }, data: { status: r.para } }).catch(() => {});
+  }
+  return r;
+}
+
+const defaultDeps: SyncDeps = { taskStatus: currentTaskStatus, callEu: callEuAndRemember, addNote: appendNote, now: () => new Date() };
 
 /**
  * Chame depois de gravar a troca de etapa (quadro, mover_pendencia...). Roda após a resposta

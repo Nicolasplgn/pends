@@ -7,10 +7,12 @@
 import { z } from "zod";
 import { getVercelOidcToken } from "@vercel/oidc";
 import { prisma } from "../prisma";
-import { createCardFromTool } from "./queries";
-import { clickupDone, clickupRejected, clickupStatusLabel, clickupWaiting } from "./clickup-status";
+import { completeCard, createCardFromTool } from "./queries";
+import { moveCardCore } from "./core";
+import { isAguardandoConfirmacao } from "./clickup-sync";
+import { clickupDone, clickupOpen, clickupReadAfter, clickupRejected, clickupReopened, clickupStatusLabel, clickupWaiting } from "./clickup-status";
 
-export { clickupDone, clickupRejected, clickupStatusLabel, clickupWaiting };
+export { clickupDone, clickupOpen, clickupReadAfter, clickupRejected, clickupReopened, clickupStatusLabel, clickupWaiting };
 
 const EU_CLICKUP_URL = "https://eu-mcp.vercel.app/api/clickup";
 const TIMEOUT_MS = 15000;
@@ -85,16 +87,19 @@ export const PROJETO_WAVE = "Wave";
  * Como uma pendência casada com uma tarefa do ClickUp está. "Aguardando confirmação" no Pends ↔ "3 git" no ClickUp
  * é alinhado (o Pends manda o ClickUp para "3 git" ao entrar nessa etapa); "3 git" também casa com concluída.
  * Rejeitada: com a pendência concluída está em dia; aberta, fica no grupo próprio (quem decide fechar é o Nícolas).
+ * Aberta lá ("1 abert0") com a pendência em "Aguardando confirmação" = foi reaberta no ClickUp.
  */
 export function clickupPairState(
   cardCompleted: boolean,
-  status: string
-): "emDia" | "concluidaNoPends" | "concluidaNoClickup" | "rejeitadaNoClickup" {
+  status: string,
+  aguardando = false
+): "emDia" | "concluidaNoPends" | "concluidaNoClickup" | "rejeitadaNoClickup" | "reabertaNoClickup" {
   if (clickupRejected(status)) return cardCompleted ? "emDia" : "rejeitadaNoClickup";
   if (clickupWaiting(status)) return "emDia";
   const done = clickupDone(status);
   if (cardCompleted && !done) return "concluidaNoPends";
   if (!cardCompleted && done) return "concluidaNoClickup";
+  if (!cardCompleted && aguardando && clickupOpen(status)) return "reabertaNoClickup";
   return "emDia";
 }
 
@@ -151,12 +156,16 @@ function similarity(a: Set<string>, b: Set<string>) {
 
 const MIN_SIMILARITY = 0.6;
 
-type CardLite = { id: string; title: string; description: string | null; completed: boolean; archived?: boolean };
+type CardLite = {
+  id: string; title: string; description: string | null; completed: boolean; archived?: boolean;
+  column?: { title: string };
+  history?: { action: string; details: string | null; timestamp: Date }[];
+};
 export type ClickupTaskView = {
   id: string; name: string; status: string; list: string; url: string;
   dueDate: string | null; tags: string[]; priority: string | null; updatedAt: string; rejeitada: boolean;
 };
-type Pair = { task: ClickupTaskView; pendencia: { id: string; titulo: string; arquivada: boolean } };
+type Pair = { task: ClickupTaskView; pendencia: { id: string; cardId: string; titulo: string; arquivada: boolean } };
 
 function view(t: { id: string; name: string; status: string; list: string; url: string; dueDate: Date | null; tags: string[]; priority: string | null; updatedAt: Date }): ClickupTaskView {
   return {
@@ -174,7 +183,16 @@ export async function compareClickup() {
     prisma.clickupTask.findMany({ orderBy: [{ list: "asc" }, { name: "asc" }] }),
     prisma.card.findMany({
       where: { module: { title: TRABALHO } },
-      select: { id: true, title: true, description: true, completed: true },
+      select: {
+        id: true, title: true, description: true, completed: true,
+        column: { select: { title: true } },
+        history: {
+          where: { action: { in: ["ClickUp", "Movimento"] } },
+          orderBy: { timestamp: "desc" },
+          take: 1,
+          select: { action: true, details: true, timestamp: true },
+        },
+      },
     }),
     // Concluídas que já foram para o Arquivo de concluídos: contam como feitas, não como faltando.
     prisma.cardArchive.findMany({
@@ -226,6 +244,7 @@ export async function compareClickup() {
   const concluidaNoPendsAbertaNoClickup: Pair[] = [];
   const concluidaNoClickupAbertaNoPends: Pair[] = [];
   const rejeitadaNoClickupAbertaNoPends: Pair[] = [];
+  const reabertaNoClickup: (Pair & { automatica: boolean })[] = [];
   let emDia = 0;
   const vinculos: { cardId: string; taskId: string; status: string; url: string; list: string; done: boolean; waiting: boolean }[] = [];
   for (const t of tasks) {
@@ -237,11 +256,14 @@ export async function compareClickup() {
       if (!done && !clickupRejected(t.status)) faltaNoPends.push(view(t));
       continue;
     }
-    const pair = { task: view(t), pendencia: { id: c.id.slice(0, 8), titulo: c.title, arquivada: !!c.archived } };
-    const state = clickupPairState(c.completed, t.status);
+    const pair = { task: view(t), pendencia: { id: c.id.slice(0, 8), cardId: c.id, titulo: c.title, arquivada: !!c.archived } };
+    const state = clickupPairState(c.completed, t.status, !!c.column && isAguardandoConfirmacao(c.column.title));
     if (state === "concluidaNoPends") concluidaNoPendsAbertaNoClickup.push(pair);
     else if (state === "concluidaNoClickup") concluidaNoClickupAbertaNoPends.push(pair);
     else if (state === "rejeitadaNoClickup") rejeitadaNoClickupAbertaNoPends.push(pair);
+    else if (state === "reabertaNoClickup" && clickupReadAfter(c.history?.[0], last?.syncedAt ?? null)) {
+      reabertaNoClickup.push({ ...pair, automatica: clickupReopened(t.status, c.history?.[0], last?.syncedAt ?? null) });
+    }
     else emDia++;
   }
 
@@ -252,6 +274,7 @@ export async function compareClickup() {
     concluidaNoPendsAbertaNoClickup,
     concluidaNoClickupAbertaNoPends,
     rejeitadaNoClickupAbertaNoPends,
+    reabertaNoClickup,
     emDia,
     vinculos,
   };
@@ -273,4 +296,27 @@ export async function createMissingFromClickup(ids: string[]) {
     });
   }
   return todo.length;
+}
+
+/** Devolve para "Solicitação" pendências cuja tarefa está aberta no ClickUp. Só as da lista de reabertas. */
+export async function returnReopenedToQueue(cardIds: string[] | "automaticas") {
+  const { reabertaNoClickup } = await compareClickup();
+  const todo = reabertaNoClickup.filter((r) => (cardIds === "automaticas" ? r.automatica : cardIds.includes(r.pendencia.cardId)));
+  if (!todo.length) return 0;
+  const cols = await prisma.column.findMany({ where: { isDone: false }, orderBy: { order: "asc" } });
+  const queue = cols.find((c) => /solicita/i.test(c.title)) ?? cols[0];
+  if (!queue) return 0;
+  let moved = 0;
+  for (const r of todo) if (await moveCardCore(r.pendencia.cardId, queue.id)) moved++;
+  return moved;
+}
+
+/** Conclui no Pends (clique do Nícolas) o que o ClickUp já encerrou ou rejeitou. Não mexe em outras pendências. */
+export async function concludeFromClickup(cardIds: string[]) {
+  const c = await compareClickup();
+  const allowed = [...c.concluidaNoClickupAbertaNoPends, ...c.rejeitadaNoClickupAbertaNoPends]
+    .map((p) => p.pendencia)
+    .filter((p) => !p.arquivada && cardIds.includes(p.cardId));
+  for (const p of allowed) await completeCard(p.cardId);
+  return allowed.length;
 }
