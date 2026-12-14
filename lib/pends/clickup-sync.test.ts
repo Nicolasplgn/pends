@@ -10,7 +10,7 @@ import {
   type EuStatusResult,
   type SyncDeps,
 } from "./clickup-sync";
-import { clickupPairState, clickupSyncSchema, euClickupUrl, readAtFrom } from "./clickup";
+import { clickupDone, clickupPairState, clickupRejected, clickupSyncSchema, euClickupUrl, readAtFrom } from "./clickup";
 
 const AGUARDANDO = "⏳ Aguardando confirmação";
 const LINK = "https://app.clickup.com/t/86abc123";
@@ -20,6 +20,7 @@ function fakeDeps(result: EuStatusResult | Error) {
   const calls: { tarefa: string; status: string }[] = [];
   const notes: { cardId: string; line: string }[] = [];
   const deps: SyncDeps = {
+    taskStatus: async () => null,
     callEu: async (tarefa, status) => {
       calls.push({ tarefa, status });
       if (result instanceof Error) throw result;
@@ -140,4 +141,39 @@ test("resposta do Eu: lido_em é opcional e vira a hora do painel (nunca no futu
   assert.equal(readAtFrom("2026-12-10T14:32:00.000Z", now).toISOString(), "2026-12-10T14:32:00.000Z");
   assert.equal(readAtFrom(undefined, now), now);
   assert.equal(readAtFrom("2030-01-01T00:00:00.000Z", now), now);
+});
+
+const STATUSES = ["1 abert0", "2 desenvolvimento", "3 git", "4 testes com cliente", "rejeitado", "completo", "finalizado", "completo (rejeitado)"];
+
+test("clickupDone e clickupRejected com todos os status", () => {
+  assert.deepEqual(STATUSES.filter(clickupDone), ["rejeitado", "completo", "finalizado", "completo (rejeitado)"]);
+  assert.deepEqual(STATUSES.filter(clickupRejected), ["rejeitado", "completo (rejeitado)"]);
+});
+
+test("clickupPairState: pendência aberta e concluída para cada status", () => {
+  const aberta = STATUSES.map((s) => clickupPairState(false, s));
+  const concluida = STATUSES.map((s) => clickupPairState(true, s));
+  assert.deepEqual(aberta, ["emDia", "emDia", "emDia", "emDia", "rejeitadaNoClickup", "concluidaNoClickup", "concluidaNoClickup", "rejeitadaNoClickup"]);
+  assert.deepEqual(concluida, ["concluidaNoPends", "concluidaNoPends", "emDia", "concluidaNoPends", "emDia", "emDia", "emDia", "emDia"]);
+});
+
+test("tarefa rejeitada: não pede 3 git ao Eu, só anota na pendência", async () => {
+  for (const status of ["rejeitado", "completo (rejeitado)"]) {
+    _resetDedup();
+    const { deps, calls, notes } = fakeDeps({ kind: "ok", jaEstava: false, para: "3 git" });
+    deps.taskStatus = async () => status;
+    const r = await syncClickupOnStageEntry(base, deps);
+    assert.equal(r.feito, false);
+    assert.equal(calls.length, 0);
+    assert.equal(notes[0].line, "08/12: tarefa rejeitada no ClickUp, não movida para 3 git");
+  }
+});
+
+test("se não der para ler o status, segue pedindo ao Eu (ele tem as próprias travas)", async () => {
+  const { deps, calls } = fakeDeps({ kind: "ok", jaEstava: false, para: "3 git" });
+  deps.taskStatus = async () => {
+    throw new Error("banco fora");
+  };
+  await syncClickupOnStageEntry(base, deps);
+  assert.equal(calls.length, 1);
 });
