@@ -443,7 +443,7 @@ const handler = createMcpHandler(
       {
         title: "Conferir ClickUp × Pends",
         description:
-          "Compara as tarefas do ClickUp atribuídas ao usuário (trabalho na Wave, buscadas pelo conector Eu) com as pendências do módulo Trabalho: o que falta no Pends, o que está concluído de um lado e aberto do outro, o que foi rejeitado no ClickUp e segue aberto no Pends (rejeitadaNoClickupAbertaNoPends) e quantas estão em dia. Só lê.",
+          "Compara as tarefas do ClickUp atribuídas ao usuário (trabalho na Wave, buscadas pelo conector Eu) com as pendências do módulo Trabalho: o que falta no Pends, o que está concluído de um lado e aberto do outro, o que foi rejeitado no ClickUp e segue aberto no Pends (rejeitadaNoClickupAbertaNoPends), o que está aberto no ClickUp mas aguardando no Pends (reabertaNoClickup) e quantas estão em dia. Só lê.",
         inputSchema: z.object({
           atualizar: z.boolean().default(true).describe("true (padrão) busca o ClickUp agora pelo Eu; false usa a última foto"),
         }),

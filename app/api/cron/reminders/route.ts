@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 import { timingSafeEqual } from "crypto";
 import { sendDailyDigest } from "@/lib/reminders";
 import { spawnDueRecurring } from "@/lib/pends/core";
-import { refreshClickupFromEu } from "@/lib/pends/clickup";
+import { refreshClickupFromEu, returnReopenedToQueue } from "@/lib/pends/clickup";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +22,7 @@ export async function GET(req: Request) {
   try {
     const charges = await spawnDueRecurring(); // contas fixas automáticas que vencem hoje
     const clickup = await refreshClickupFromEu(); // foto do ClickUp pelo Eu (nunca lança erro)
+    if (clickup.estado === "ok") await returnReopenedToQueue("automaticas").catch((e) => console.error("ClickUp: reabertas", e));
     const result = await sendDailyDigest();
     return NextResponse.json({ ...result, charges, clickup });
   } catch (err) {

@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { RefreshCw, ExternalLink, Plus, CheckCircle2, AlertTriangle, Loader2, Briefcase } from "lucide-react";
-import { createClickupMissing, getClickupPanel } from "../../actions";
+import { concludeClickupCards, createClickupMissing, getClickupPanel, returnClickupCards } from "../../actions";
 
 export type ClickupPanelData = Awaited<ReturnType<typeof getClickupPanel>>;
 type Panel = ClickupPanelData;
@@ -23,14 +23,24 @@ export function ClickupPanel({ onChanged, onData }: { onChanged: () => void; onD
   const [busy, setBusy] = useState<"load" | "refresh" | "create" | null>("load");
   const [msg, setMsg] = useState("");
 
+  // onChanged muda a cada render de quem chama: guardado em ref para não recarregar em laço
+  const changedRef = useRef(onChanged);
+  useEffect(() => {
+    changedRef.current = onChanged;
+  }, [onChanged]);
+
   const load = useCallback(async (refresh: boolean) => {
     setBusy(refresh ? "refresh" : "load");
     try {
       const res = await getClickupPanel(refresh);
       setData(res);
       onData?.(res);
+      if (res.reabertas) changedRef.current();
       if (res.atualizacao && res.atualizacao.estado !== "ok") setMsg(res.atualizacao.motivo);
-      else if (res.atualizacao) setMsg(`${res.atualizacao.tarefas} tarefa(s) do ClickUp atualizadas`);
+      else if (res.atualizacao) {
+        const voltou = res.reabertas ? ` · ${res.reabertas} reaberta(s) voltaram para Solicitação` : "";
+        setMsg(`${res.atualizacao.tarefas} tarefa(s) do ClickUp atualizadas${voltou}`);
+      }
     } catch {
       setMsg("Não deu para carregar o ClickUp.");
     } finally {
@@ -54,11 +64,28 @@ export function ClickupPanel({ onChanged, onData }: { onChanged: () => void; onD
     }
   }
 
+  async function act(run: () => Promise<string>) {
+    setBusy("create");
+    try {
+      const text = await run();
+      await load(false);
+      setMsg(text);
+      onChanged();
+    } catch {
+      setMsg("Não deu para salvar no Pends.");
+    } finally {
+      setBusy(null);
+    }
+  }
+  const conclude = (ids: string[]) => act(async () => `${(await concludeClickupCards(ids)).done} pendência(s) concluída(s)`);
+  const back = (ids: string[]) => act(async () => `${(await returnClickupCards(ids)).moved} pendência(s) de volta para Solicitação`);
+
   if (!data && busy === "load") return null;
   if (!data) return null;
 
   const divergencias =
-    data.concluidaNoPendsAbertaNoClickup.length + data.concluidaNoClickupAbertaNoPends.length + data.rejeitadaNoClickupAbertaNoPends.length;
+    data.concluidaNoPendsAbertaNoClickup.length + data.concluidaNoClickupAbertaNoPends.length +
+    data.rejeitadaNoClickupAbertaNoPends.length + data.reabertaNoClickup.length;
   const tudoCerto = data.total > 0 && data.faltaNoPends.length === 0 && divergencias === 0;
 
   return (
@@ -135,9 +162,24 @@ export function ClickupPanel({ onChanged, onData }: { onChanged: () => void; onD
         )}
 
         {data.concluidaNoClickupAbertaNoPends.length > 0 && (
-          <Group title={`Concluída no ClickUp, aberta no Pends · ${data.concluidaNoClickupAbertaNoPends.length}`} tone="text-emerald-300">
+          <Group
+            title={`Concluída no ClickUp, aberta no Pends · ${data.concluidaNoClickupAbertaNoPends.length}`}
+            tone="text-emerald-300"
+            action={
+              <ActionButton
+                disabled={busy !== null}
+                onClick={() => void conclude(data.concluidaNoClickupAbertaNoPends.map((p) => p.pendencia.cardId))}
+              >
+                <CheckCircle2 size={11} /> Concluir todas
+              </ActionButton>
+            }
+          >
             {data.concluidaNoClickupAbertaNoPends.map(({ task, pendencia }) => (
-              <Row key={task.id} task={task} note={`#${pendencia.id.toUpperCase()}`} />
+              <Row key={task.id} task={task} note={`#${pendencia.id.toUpperCase()}`}>
+                <ActionButton disabled={busy !== null} onClick={() => void conclude([pendencia.cardId])}>
+                  Concluir
+                </ActionButton>
+              </Row>
             ))}
           </Group>
         )}
@@ -145,12 +187,41 @@ export function ClickupPanel({ onChanged, onData }: { onChanged: () => void; onD
         {data.rejeitadaNoClickupAbertaNoPends.length > 0 && (
           <Group title={`Rejeitada no ClickUp, aberta no Pends · ${data.rejeitadaNoClickupAbertaNoPends.length}`} tone="text-rose-300">
             {data.rejeitadaNoClickupAbertaNoPends.map(({ task, pendencia }) => (
-              <Row key={task.id} task={task} note={`#${pendencia.id.toUpperCase()}`} />
+              <Row key={task.id} task={task} note={`#${pendencia.id.toUpperCase()}`}>
+                <ActionButton disabled={busy !== null} onClick={() => void conclude([pendencia.cardId])}>
+                  Concluir
+                </ActionButton>
+              </Row>
+            ))}
+          </Group>
+        )}
+
+        {data.reabertaNoClickup.length > 0 && (
+          <Group title={`Aberta no ClickUp, aguardando no Pends · ${data.reabertaNoClickup.length}`} tone="text-amber-300">
+            {data.reabertaNoClickup.map(({ task, pendencia }) => (
+              <Row key={task.id} task={task} note={`#${pendencia.id.toUpperCase()}`}>
+                <ActionButton disabled={busy !== null} onClick={() => void back([pendencia.cardId])}>
+                  Voltar p/ Solicitação
+                </ActionButton>
+              </Row>
             ))}
           </Group>
         )}
       </div>
     </section>
+  );
+}
+
+function ActionButton({ disabled, onClick, children }: { disabled: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className="shrink-0 flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-500/15 border border-emerald-500/40 text-[10px] font-bold text-emerald-300 hover:bg-emerald-500/25 disabled:opacity-50 cursor-pointer"
+    >
+      {children}
+    </button>
   );
 }
 

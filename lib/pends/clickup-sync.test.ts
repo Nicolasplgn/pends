@@ -10,7 +10,7 @@ import {
   type EuStatusResult,
   type SyncDeps,
 } from "./clickup-sync";
-import { clickupDone, clickupPairState, clickupRejected, clickupSyncSchema, euClickupUrl, readAtFrom } from "./clickup";
+import { clickupDone, clickupReadAfter, clickupReopened, clickupPairState, clickupRejected, clickupSyncSchema, euClickupUrl, readAtFrom } from "./clickup";
 
 const AGUARDANDO = "⏳ Aguardando confirmação";
 const LINK = "https://app.clickup.com/t/86abc123";
@@ -176,4 +176,31 @@ test("se não der para ler o status, segue pedindo ao Eu (ele tem as próprias t
   };
   await syncClickupOnStageEntry(base, deps);
   assert.equal(calls.length, 1);
+});
+
+test("aberta no ClickUp com a pendência aguardando = reaberta", () => {
+  assert.equal(clickupPairState(false, "1 abert0", true), "reabertaNoClickup");
+  assert.equal(clickupPairState(false, "1 abert0", false), "emDia");
+  assert.equal(clickupPairState(false, "3 git", true), "emDia");
+  assert.equal(clickupPairState(false, "4 testes com cliente", true), "emDia");
+  assert.equal(clickupPairState(false, "completo", true), "concluidaNoClickup");
+});
+
+test("só volta sozinha se o Pends mandou para 3 git e o ClickUp foi lido depois", () => {
+  const nota = { action: "ClickUp", details: "11/12: ClickUp → 3 git", timestamp: new Date("2026-12-11T21:05:00Z") };
+  const depois = new Date("2026-12-14T16:00:00Z");
+  assert.equal(clickupReopened("1 abert0", nota, depois), true);
+  assert.equal(clickupReopened("3 git", nota, depois), false);
+  assert.equal(clickupReopened("1 abert0", nota, new Date("2026-12-11T21:00:00Z")), false); // leitura antiga
+  assert.equal(clickupReopened("1 abert0", { ...nota, action: "Movimento" }, depois), false); // movida depois da nota
+  assert.equal(clickupReopened("1 abert0", { ...nota, details: "11/12: ClickUp não atualizado: x" }, depois), false);
+  assert.equal(clickupReopened("1 abert0", null, depois), false);
+});
+
+test("foto anterior à mudança da pendência não vira \"reaberta\"", () => {
+  const movida = { timestamp: new Date("2026-12-14T16:00:00Z") };
+  assert.equal(clickupReadAfter(movida, new Date("2026-12-14T15:59:00Z")), false);
+  assert.equal(clickupReadAfter(movida, new Date("2026-12-14T16:01:00Z")), true);
+  assert.equal(clickupReadAfter(null, new Date()), true);
+  assert.equal(clickupReadAfter(movida, null), false);
 });
