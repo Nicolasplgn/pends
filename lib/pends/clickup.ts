@@ -8,6 +8,9 @@ import { z } from "zod";
 import { getVercelOidcToken } from "@vercel/oidc";
 import { prisma } from "../prisma";
 import { createCardFromTool } from "./queries";
+import { clickupDone, clickupRejected, clickupStatusLabel, clickupWaiting } from "./clickup-status";
+
+export { clickupDone, clickupRejected, clickupStatusLabel, clickupWaiting };
 
 const EU_CLICKUP_URL = "https://eu-mcp.vercel.app/api/clickup";
 const TIMEOUT_MS = 15000;
@@ -78,22 +81,16 @@ export type ClickupTaskInput = z.infer<typeof clickupTaskSchema>;
 export const TRABALHO = "Trabalho";
 export const PROJETO_WAVE = "Wave";
 
-/** "completo" (e afins) = concluída no ClickUp. "1 abert0", "3 git"... = ainda aberta lá. */
-export function clickupDone(status: string) {
-  const s = status.toLowerCase();
-  return /complet|conclu|closed|fechad|done/.test(s);
-}
-
-/** "3 git" (feita, aguardando subir/confirmar): combina tanto com pendência aberta quanto concluída. */
-export function clickupWaiting(status: string) {
-  return /\bgit\b|aguard|review|revis/i.test(status);
-}
-
 /**
  * Como uma pendência casada com uma tarefa do ClickUp está. "Aguardando confirmação" no Pends ↔ "3 git" no ClickUp
  * é alinhado (o Pends manda o ClickUp para "3 git" ao entrar nessa etapa); "3 git" também casa com concluída.
+ * Rejeitada: com a pendência concluída está em dia; aberta, fica no grupo próprio (quem decide fechar é o Nícolas).
  */
-export function clickupPairState(cardCompleted: boolean, status: string): "emDia" | "concluidaNoPends" | "concluidaNoClickup" {
+export function clickupPairState(
+  cardCompleted: boolean,
+  status: string
+): "emDia" | "concluidaNoPends" | "concluidaNoClickup" | "rejeitadaNoClickup" {
+  if (clickupRejected(status)) return cardCompleted ? "emDia" : "rejeitadaNoClickup";
   if (clickupWaiting(status)) return "emDia";
   const done = clickupDone(status);
   if (cardCompleted && !done) return "concluidaNoPends";
@@ -157,12 +154,18 @@ const MIN_SIMILARITY = 0.6;
 type CardLite = { id: string; title: string; description: string | null; completed: boolean; archived?: boolean };
 export type ClickupTaskView = {
   id: string; name: string; status: string; list: string; url: string;
-  dueDate: string | null; tags: string[]; priority: string | null; updatedAt: string;
+  dueDate: string | null; tags: string[]; priority: string | null; updatedAt: string; rejeitada: boolean;
 };
 type Pair = { task: ClickupTaskView; pendencia: { id: string; titulo: string; arquivada: boolean } };
 
 function view(t: { id: string; name: string; status: string; list: string; url: string; dueDate: Date | null; tags: string[]; priority: string | null; updatedAt: Date }): ClickupTaskView {
-  return { ...t, dueDate: t.dueDate?.toISOString() ?? null, updatedAt: t.updatedAt.toISOString() };
+  return {
+    ...t,
+    status: clickupStatusLabel(t.status),
+    rejeitada: clickupRejected(t.status),
+    dueDate: t.dueDate?.toISOString() ?? null,
+    updatedAt: t.updatedAt.toISOString(),
+  };
 }
 
 /** Compara a última foto do ClickUp com as pendências do módulo Trabalho. */
@@ -222,21 +225,23 @@ export async function compareClickup() {
   const faltaNoPends: ClickupTaskView[] = [];
   const concluidaNoPendsAbertaNoClickup: Pair[] = [];
   const concluidaNoClickupAbertaNoPends: Pair[] = [];
+  const rejeitadaNoClickupAbertaNoPends: Pair[] = [];
   let emDia = 0;
   const vinculos: { cardId: string; taskId: string; status: string; url: string; list: string; done: boolean; waiting: boolean }[] = [];
   for (const t of tasks) {
     const c = match.get(t.id);
     const done = clickupDone(t.status);
     const waiting = clickupWaiting(t.status);
-    if (c && !c.archived) vinculos.push({ cardId: c.id, taskId: t.id, status: t.status, url: t.url, list: t.list, done, waiting });
+    if (c && !c.archived) vinculos.push({ cardId: c.id, taskId: t.id, status: clickupStatusLabel(t.status), url: t.url, list: t.list, done, waiting });
     if (!c) {
-      if (!done) faltaNoPends.push(view(t));
+      if (!done && !clickupRejected(t.status)) faltaNoPends.push(view(t));
       continue;
     }
     const pair = { task: view(t), pendencia: { id: c.id.slice(0, 8), titulo: c.title, arquivada: !!c.archived } };
     const state = clickupPairState(c.completed, t.status);
     if (state === "concluidaNoPends") concluidaNoPendsAbertaNoClickup.push(pair);
     else if (state === "concluidaNoClickup") concluidaNoClickupAbertaNoPends.push(pair);
+    else if (state === "rejeitadaNoClickup") rejeitadaNoClickupAbertaNoPends.push(pair);
     else emDia++;
   }
 
@@ -246,6 +251,7 @@ export async function compareClickup() {
     faltaNoPends,
     concluidaNoPendsAbertaNoClickup,
     concluidaNoClickupAbertaNoPends,
+    rejeitadaNoClickupAbertaNoPends,
     emDia,
     vinculos,
   };
@@ -255,7 +261,7 @@ export type ClickupComparison = Awaited<ReturnType<typeof compareClickup>>;
 /** Cria no Pends (Trabalho / Wave) as tarefas do ClickUp indicadas que ainda faltam. */
 export async function createMissingFromClickup(ids: string[]) {
   const { faltaNoPends } = await compareClickup();
-  const todo = faltaNoPends.filter((t) => ids.includes(t.id));
+  const todo = faltaNoPends.filter((t) => ids.includes(t.id) && !t.rejeitada); // rejeitada nunca vira pendência
   for (const t of todo) {
     const cliente = t.list && t.list !== PROJETO_WAVE ? `Cliente: ${t.list}${t.tags.length ? ` (${t.tags.join(", ")})` : ""}.\n` : "";
     await createCardFromTool({

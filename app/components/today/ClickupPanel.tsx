@@ -57,7 +57,8 @@ export function ClickupPanel({ onChanged, onData }: { onChanged: () => void; onD
   if (!data && busy === "load") return null;
   if (!data) return null;
 
-  const divergencias = data.concluidaNoPendsAbertaNoClickup.length + data.concluidaNoClickupAbertaNoPends.length;
+  const divergencias =
+    data.concluidaNoPendsAbertaNoClickup.length + data.concluidaNoClickupAbertaNoPends.length + data.rejeitadaNoClickupAbertaNoPends.length;
   const tudoCerto = data.total > 0 && data.faltaNoPends.length === 0 && divergencias === 0;
 
   return (
@@ -140,6 +141,14 @@ export function ClickupPanel({ onChanged, onData }: { onChanged: () => void; onD
             ))}
           </Group>
         )}
+
+        {data.rejeitadaNoClickupAbertaNoPends.length > 0 && (
+          <Group title={`Rejeitada no ClickUp, aberta no Pends · ${data.rejeitadaNoClickupAbertaNoPends.length}`} tone="text-rose-300">
+            {data.rejeitadaNoClickupAbertaNoPends.map(({ task, pendencia }) => (
+              <Row key={task.id} task={task} note={`#${pendencia.id.toUpperCase()}`} />
+            ))}
+          </Group>
+        )}
       </div>
     </section>
   );
@@ -163,7 +172,13 @@ function Row({ task, note, children }: { task: Task; note?: string; children?: R
       <div className="flex-1 min-w-0">
         <p className="text-[12px] text-slate-100 truncate" title={task.name}>{task.name}</p>
         <p className="text-[10px] font-mono text-slate-500">
-          {task.list} · {task.status}{note ? ` · ${note}` : ""}
+          {task.list} ·{" "}
+          {task.rejeitada ? (
+            <span className="px-1 rounded border border-rose-500/40 text-rose-300 bg-rose-500/10">rejeitada</span>
+          ) : (
+            task.status
+          )}
+          {note ? ` · ${note}` : ""}
         </p>
       </div>
       <a href={task.url} target="_blank" rel="noreferrer" className="text-slate-500 hover:text-sky-300 shrink-0" title="Abrir no ClickUp">

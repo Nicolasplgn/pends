@@ -8,6 +8,7 @@
 
 import { getVercelOidcToken } from "@vercel/oidc";
 import { prisma } from "../prisma";
+import { clickupRejected } from "./clickup-status";
 
 const EU_STATUS_URL = "https://eu-mcp.vercel.app/api/clickup/status";
 const TIMEOUT_MS = 15000;
@@ -42,6 +43,8 @@ export type SyncInput = {
 };
 
 export type SyncDeps = {
+  /** Status atual da tarefa no ClickUp (null = desconhecido). */
+  taskStatus: (link: string) => Promise<string | null>;
   callEu: (tarefa: string, status: string) => Promise<EuStatusResult>;
   addNote: (cardId: string, line: string) => Promise<void>;
   now: () => Date;
@@ -49,13 +52,21 @@ export type SyncDeps = {
 
 export type SyncOutcome =
   | { feito: false; motivo: "nao_entrou_na_etapa" | "nao_e_trabalho" | "sem_link" | "repetido" }
+  | { feito: false; motivo: "rejeitada"; nota: string }
   | { feito: true; resultado: EuStatusResult; nota: string };
+
+/** Id da tarefa: último trecho do link (/t/<id> ou /t/<time>/<id>). */
+export function clickupTaskId(link: string) {
+  return link.split("/").pop() ?? "";
+}
+
+const dayLabel = (now: Date) => now.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
 
 /** Uma linha só, curta: textos que vêm de fora não viram parágrafos na pendência. */
 const clean = (s: string) => s.replace(/\s+/g, " ").trim().slice(0, 160) || "erro desconhecido";
 
 export function noteFor(r: EuStatusResult, now: Date) {
-  const dia = now.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" });
+  const dia = dayLabel(now);
   if (r.kind === "ok") return r.jaEstava ? `${dia}: ClickUp já estava em ${r.para}` : `${dia}: ClickUp → ${r.para}`;
   if (r.kind === "recusado") return `${dia}: ClickUp não mudou (${clean(r.erro)})`;
   return `${dia}: ClickUp não atualizado: ${clean(r.erro)}`;
@@ -84,6 +95,18 @@ export async function syncClickupOnStageEntry(i: SyncInput, deps: SyncDeps): Pro
   for (const [k, at] of recent) if (t - at > DEDUP_MS) recent.delete(k);
   if (recent.has(key)) return { feito: false, motivo: "repetido" };
   recent.set(key, t);
+
+  // Rejeitada no ClickUp: não vai para "3 git", só fica a anotação.
+  const current = await deps.taskStatus(link).catch(() => null);
+  if (current && clickupRejected(current)) {
+    const aviso = `${dayLabel(deps.now())}: tarefa rejeitada no ClickUp, não movida para ${STATUS_AGUARDANDO}`;
+    try {
+      await deps.addNote(i.cardId, aviso);
+    } catch (e) {
+      console.error("ClickUp: não deu para gravar a nota na pendência", e);
+    }
+    return { feito: false, motivo: "rejeitada", nota: aviso };
+  }
 
   let resultado: EuStatusResult;
   try {
@@ -137,7 +160,15 @@ async function appendNote(cardId: string, line: string) {
   });
 }
 
-const defaultDeps: SyncDeps = { callEu: callEuClickupStatus, addNote: appendNote, now: () => new Date() };
+/** Status na hora: pede ao Eu sem cache e lê a foto; se o Eu falhar, vale a última foto. */
+async function currentTaskStatus(link: string) {
+  const { refreshClickupFromEu } = await import("./clickup"); // import tardio: clickup → queries → core → este arquivo
+  await refreshClickupFromEu({ fresh: true });
+  const task = await prisma.clickupTask.findUnique({ where: { id: clickupTaskId(link) }, select: { status: true } });
+  return task?.status ?? null;
+}
+
+const defaultDeps: SyncDeps = { taskStatus: currentTaskStatus, callEu: callEuClickupStatus, addNote: appendNote, now: () => new Date() };
 
 /**
  * Chame depois de gravar a troca de etapa (quadro, mover_pendencia...). Roda após a resposta
