@@ -48,6 +48,12 @@ Um "sistema operacional pessoal": tarefas em Kanban organizadas por **Módulos d
 - Novas lógicas de servidor vão em `app/actions.ts` na seção correspondente; novos componentes na pasta do domínio; tipos novos em `app/types`.
 - Validar com `npx tsc --noEmit` (o `build` roda `prisma generate && next build`).
 
+## ClickUp (trabalho da Wave)
+- Quem fala com o ClickUp é o conector **Eu** (guarda o token); o Pends só pede as tarefas ao Eu (`lib/pends/clickup.ts`, OIDC da Vercel) e compara com as pendências do módulo **Trabalho** (painel "ClickUp × Pends" na tela Hoje e no menu ⋯ do Pipeline; ferramenta MCP `conferir_clickup`). Conta compartilhada "Contato Wave"; as tarefas do Nícolas são as com **Resp. Wave = Nicolas**.
+- O Pends só escreve no ClickUp num caso: pendência do Trabalho **entrando** em "Aguardando confirmação" (com link do ClickUp na descrição) faz o Eu pôr a tarefa em `3 git` (`lib/pends/clickup-sync.ts`); o resultado vira nota na pendência. Tarefa rejeitada não é movida.
+- Tarefas criadas pelo Eu para o **Sirlovani** têm Resp. Wave = Sirlovani e **não entram** no painel ClickUp × Pends. O Pends não cria tarefa no ClickUp: só cria uma pendência de acompanhamento (Trabalho / Wave) com os links na descrição.
+- Status do ClickUp: `1 abert0`, `2 desenvolvimento`, `3 git`, `4 testes com cliente`, `rejeitado`, `completo`, `finalizado` (regras em `lib/pends/clickup-status.ts`). Testes: `npm run test:clickup`.
+
 ## Como quero que você responda
 - Em português, direto ao ponto.
 - Siga o visual escuro e os padrões já existentes; não troque bibliotecas sem motivo.
