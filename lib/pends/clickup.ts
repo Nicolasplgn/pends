@@ -177,6 +177,49 @@ function view(t: { id: string; name: string; status: string; list: string; url: 
   };
 }
 
+/**
+ * Casa cada tarefa do ClickUp com uma pendência: 1º pelo link `/t/<id>` na descrição; 2º pelo título mais parecido
+ * (cada pendência casa uma vez). Pendência ARQUIVADA só casa pelo link: título parecido não prova que é a mesma coisa
+ * (já casou "Dashboards > clicar no gráfico filtra..." com "Dashboard: ajustes de cartões" e escondeu a tarefa).
+ */
+export function matchTasksToCards<C extends { id: string; title: string; description: string | null; archived?: boolean }>(
+  tasks: { id: string; name: string; list: string }[],
+  cards: C[]
+): Map<string, C> {
+  const cardWords = new Map(cards.map((c) => [c.id, words(c.title)]));
+  const used = new Set<string>();
+
+  const match = new Map<string, C>();
+  for (const t of tasks) {
+    const c = cards.find((c) => c.description?.includes(`/t/${t.id}`));
+    if (c) { match.set(t.id, c); used.add(c.id); }
+  }
+  const scored: { t: string; c: C; s: number }[] = [];
+  for (const t of tasks) {
+    if (match.has(t.id)) continue;
+    const tw = words(t.name);
+    // Cliente = lista do ClickUp (Vector, Ceovet...). Pendência que cita o cliente e divide 2+ palavras também casa.
+    const client = t.list && t.list !== PROJETO_WAVE ? [...words(t.list)][0] : undefined;
+    for (const c of cards) {
+      if (used.has(c.id) || c.archived) continue;
+      const cw = cardWords.get(c.id)!;
+      let s = similarity(tw, cw);
+      if (s < MIN_SIMILARITY && client && cw.has(client)) {
+        let common = 0;
+        for (const w of tw) if (w !== client && cw.has(w)) common++;
+        if (common >= 2) s = MIN_SIMILARITY;
+      }
+      if (s >= MIN_SIMILARITY) scored.push({ t: t.id, c, s });
+    }
+  }
+  for (const { t, c } of scored.sort((a, b) => b.s - a.s)) {
+    if (match.has(t) || used.has(c.id)) continue;
+    match.set(t, c);
+    used.add(c.id);
+  }
+  return match;
+}
+
 /** Compara a última foto do ClickUp com as pendências do módulo Trabalho. */
 export async function compareClickup() {
   const [tasks, live, archived, last] = await Promise.all([
@@ -206,39 +249,7 @@ export async function compareClickup() {
     ...archived.map((a) => ({ id: a.id, title: a.title, description: a.notes, completed: true, archived: true })),
   ];
 
-  const cardWords = new Map(cards.map((c) => [c.id, words(c.title)]));
-  const used = new Set<string>();
-
-  // 1º pelo link do ClickUp na descrição; 2º pelo título mais parecido (cada pendência casa uma vez)
-  const byLink = new Map<string, CardLite>();
-  for (const t of tasks) {
-    const c = cards.find((c) => c.description?.includes(`/t/${t.id}`));
-    if (c) { byLink.set(t.id, c); used.add(c.id); }
-  }
-  const match = new Map<string, CardLite>(byLink);
-  const scored: { t: string; c: CardLite; s: number }[] = [];
-  for (const t of tasks) {
-    if (match.has(t.id)) continue;
-    const tw = words(t.name);
-    // Cliente = lista do ClickUp (Vector, Ceovet...). Pendência que cita o cliente e divide 2+ palavras também casa.
-    const client = t.list && t.list !== PROJETO_WAVE ? [...words(t.list)][0] : undefined;
-    for (const c of cards) {
-      if (used.has(c.id)) continue;
-      const cw = cardWords.get(c.id)!;
-      let s = similarity(tw, cw);
-      if (s < MIN_SIMILARITY && client && cw.has(client)) {
-        let common = 0;
-        for (const w of tw) if (w !== client && cw.has(w)) common++;
-        if (common >= 2) s = MIN_SIMILARITY;
-      }
-      if (s >= MIN_SIMILARITY) scored.push({ t: t.id, c, s });
-    }
-  }
-  for (const { t, c } of scored.sort((a, b) => b.s - a.s)) {
-    if (match.has(t) || used.has(c.id)) continue;
-    match.set(t, c);
-    used.add(c.id);
-  }
+  const match = matchTasksToCards(tasks, cards);
 
   const faltaNoPends: ClickupTaskView[] = [];
   const concluidaNoPendsAbertaNoClickup: Pair[] = [];
