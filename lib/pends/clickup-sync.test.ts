@@ -10,7 +10,7 @@ import {
   type EuStatusResult,
   type SyncDeps,
 } from "./clickup-sync";
-import { clickupDone, clickupReadAfter, clickupReopened, clickupPairState, clickupRejected, clickupSyncSchema, euClickupUrl, readAtFrom } from "./clickup";
+import { clickupDone, matchTasksToCards, clickupReadAfter, clickupReopened, clickupPairState, clickupRejected, clickupSyncSchema, euClickupUrl, readAtFrom } from "./clickup";
 
 const AGUARDANDO = "⏳ Aguardando confirmação";
 const LINK = "https://app.clickup.com/t/86abc123";
@@ -203,4 +203,18 @@ test("foto anterior à mudança da pendência não vira \"reaberta\"", () => {
   assert.equal(clickupReadAfter(movida, new Date("2026-12-14T16:01:00Z")), true);
   assert.equal(clickupReadAfter(null, new Date()), true);
   assert.equal(clickupReadAfter(movida, null), false);
+});
+
+test("pendência arquivada só casa pelo link, nunca por título parecido", () => {
+  const task = { id: "17tp5ccgzf2", name: "Dashboards > clicar no gráfico filtra a tela > filtrar os outros cartões e gráficos da aba", list: "Wave" };
+  const arquivada = { id: "a1", title: "Dashboard: ajustes de cartões e gráficos", description: "ajustar cartões e gráficos", archived: true };
+  assert.equal(matchTasksToCards([task], [arquivada]).size, 0);
+  const comLink = { ...arquivada, description: "ClickUp: https://app.clickup.com/t/17tp5ccgzf2" };
+  assert.equal(matchTasksToCards([task], [comLink]).get(task.id)?.id, "a1");
+});
+
+test("pendência aberta continua casando por título parecido", () => {
+  const task = { id: "t1", name: "Financeiro > movimento financeiro > não mostrar contas inativas em baixo nos totais", list: "Vector" };
+  const aberta = { id: "c1", title: "Financeiro > movimento financeiro > não mostrar contas inativas em baixo nos totais", description: null };
+  assert.equal(matchTasksToCards([task], [aberta]).get("t1")?.id, "c1");
 });
