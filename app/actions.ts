@@ -992,28 +992,10 @@ export async function sendDigestNow() {
 
 
 
-// Auto-cura do antigo bug de datas em 2078 (barato: uma consulta por faixa)
-async function healBuggedDates() {
-  try {
-    const bugged = await prisma.transaction.findMany({
-      where: { dueDate: { gte: new Date(Date.UTC(2036, 0, 1)) } },
-      select: { id: true, dueDate: true },
-    });
-    for (const item of bugged) {
-      const fixed = new Date(item.dueDate);
-      fixed.setUTCFullYear(2026);
-      await prisma.transaction.update({ where: { id: item.id }, data: { dueDate: fixed } });
-    }
-  } catch (e) {
-    console.error("Erro na auto-cura de datas:", e);
-  }
-}
-
 /** Painel completo do mês: lançamentos, resumo, módulos, projeção, parcelas e contas fixas. */
 export async function getFinanceOverview(yearArg?: number, monthArg?: number) {
   await requireAuth();
   await spawnDueRecurring();
-  await healBuggedDates();
 
   const { year, month } = safeYearMonth(yearArg, monthArg);
   const { start, end } = monthRange(year, month);
