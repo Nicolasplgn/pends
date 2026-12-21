@@ -2,6 +2,7 @@
 // Toda chamada exige token OAuth válido (lib/oauth.ts). Nenhuma ferramenta apaga dados.
 import { createMcpHandler, getPublicOrigin, withMcpAuth } from "mcp-handler";
 import { z } from "zod";
+import { MAX_PARCELAS } from "@/lib/pends/limits";
 import { prisma } from "@/lib/prisma";
 import { corsHeaders, verifyAccessToken } from "@/lib/oauth";
 import { listarCredenciais, revelacoesMcpUltimaHora, revelarCredencial } from "@/lib/cofre/service";
@@ -209,7 +210,7 @@ const handler = createMcpHandler(
       {
         title: "Registrar lançamento financeiro",
         description:
-          "Registra uma entrada ou saída no financeiro do Pends. Data de hoje ou passada entra como paga/recebida; data futura entra a pagar/receber. No cartão, entra a pagar na fatura do cartão escolhido em `cartao`.",
+          "Registra uma entrada ou saída no financeiro do Pends. Data de hoje ou passada entra como paga/recebida; data futura entra a pagar/receber. No cartão, entra a pagar na fatura do cartão escolhido em `cartao`. Parcelado (aparece na aba Parcelas): informe `parcelas` (2 a 480, ex.: 420 num financiamento) e `data` = vencimento da primeira parcela lançada; `comeca_na_parcela` (padrão 1) serve para cadastrar um parcelamento já em andamento (começa na parcela N de `parcelas`); `modo_valor` diz se `valor` é o da parcela (padrão) ou o total a dividir; `observacao` é o campo Observações do lançamento. Cria todas as parcelas de uma vez; só a primeira lançada pode entrar como paga.",
         inputSchema: z.object({
           valor: z.number().positive().max(10_000_000).describe("valor em reais, ex.: 59.9"),
           tipo: z.enum(["entrada", "saida"]),
@@ -222,6 +223,10 @@ const handler = createMcpHandler(
             .describe("saída: pix, boleto, cartao, debito, transferencia ou dinheiro · entrada: pix, transferencia, dinheiro ou boleto"),
           ja_pago: z.boolean().optional().describe("força pago/recebido (true) ou em aberto (false)"),
           cartao: z.string().trim().max(40).optional().describe("nome do cartão quando forma = cartao (veja listar_cartoes); obrigatório se houver mais de um"),
+          parcelas: z.number().int().min(2).max(MAX_PARCELAS).optional().describe(`total de parcelas (2 a ${MAX_PARCELAS}); sem isso o lançamento é avulso`),
+          comeca_na_parcela: z.number().int().min(1).max(MAX_PARCELAS).optional().describe("número da primeira parcela a lançar (padrão 1); exige `parcelas`"),
+          modo_valor: z.enum(["parcela", "total"]).optional().describe("com `parcelas`: \"parcela\" = `valor` é de cada parcela (padrão) · \"total\" = `valor` é o total, dividido entre as parcelas"),
+          observacao: z.string().trim().max(500).optional().describe("observação do lançamento (campo Observações)"),
         }),
       },
       async (a) => {

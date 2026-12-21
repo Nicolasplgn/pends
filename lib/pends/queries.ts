@@ -2,6 +2,7 @@
 // Consultas e comandos usados pelo MCP, montados em cima do core (lib/pends/core.ts).
 // Sem autenticação aqui: quem chama (rota /api/mcp) já validou o token.
 
+import { MAX_PARCELAS } from "./limits";
 import { prisma } from "../prisma";
 import {
   cardLimitWhere, completeLinkedCard, spawnDueRecurring, moveCardCore, validarForma, deleteTransactionCore, createCardCore, createTransactionCore, getTodayOverviewCore, monthRange, round2, todayMidday,
@@ -283,7 +284,11 @@ export async function listCreditCards() {
 export async function createTransactionFromTool(i: {
   valor: number; tipo: "entrada" | "saida"; categoria: string; data: string; descricao: string;
   forma: "pix" | "boleto" | "debito" | "cartao" | "transferencia" | "dinheiro"; ja_pago?: boolean; cartao?: string;
+  parcelas?: number; comeca_na_parcela?: number; modo_valor?: "parcela" | "total"; observacao?: string;
 }) {
+  const parcelado = (i.parcelas ?? 1) > 1;
+  if (parcelado && i.parcelas! > MAX_PARCELAS) throw new Error(`Máximo de ${MAX_PARCELAS} parcelas.`);
+  if (parcelado && (i.comeca_na_parcela ?? 1) > i.parcelas!) throw new Error("comeca_na_parcela não pode passar do total de parcelas.");
   const method: PayMethod = { pix: "PIX", boleto: "BOLETO", debito: "DEBIT", cartao: "CREDIT_CARD", transferencia: "TRANSFER", dinheiro: "CASH" }[i.forma] as PayMethod;
   validarForma(i.tipo === "entrada" ? "INCOME" : "EXPENSE", method);
   const card = method === "CREDIT_CARD" ? await pickCreditCard(i.cartao) : null;
@@ -299,9 +304,21 @@ export async function createTransactionFromTool(i: {
     dueDate: i.data,
     paid,
     creditCardId: card?.id ?? null,
+    notes: i.observacao?.trim() || null,
+    ...(parcelado
+      ? {
+          isInstallment: true,
+          installmentsCount: i.parcelas,
+          startInstallment: i.comeca_na_parcela ?? 1,
+          amountMode: (i.modo_valor === "total" ? "TOTAL" : "PARCEL") as "TOTAL" | "PARCEL",
+        }
+      : {}),
   });
+  const total = parcelado ? i.parcelas! : 1;
+  const inicio = parcelado ? Math.min(i.comeca_na_parcela ?? 1, total) : 1;
   return {
     registrado: true,
+    ...(parcelado ? { parcelado: `${total} parcelas (${total - inicio + 1} lançadas, da ${inicio}/${total} à ${total}/${total})`, valorDaParcela: i.modo_valor === "total" ? round2(Math.floor((i.valor / total) * 100) / 100) : round2(i.valor) } : {}),
     descricao: i.descricao,
     valor: round2(i.valor),
     tipo: i.tipo,
