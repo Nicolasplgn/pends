@@ -9,6 +9,7 @@ import { randomUUID } from "crypto";
 import { prisma } from "../prisma";
 import { invoiceDueDate, invoiceFor, parseMonthKey, shiftMonthKey } from "../invoice";
 import { afterStageChange } from "./clickup-sync";
+import { MAX_PARCELAS } from "./limits";
 
 export const CURRENT_USER = "Nicolas";
 
@@ -350,6 +351,7 @@ export async function createTransactionCore(
 
   const parsedDate = parseLocalDateToMidday(data.dueDate);
   const total = Math.floor(data.installmentsCount || 1);
+  if (data.isInstallment && total > MAX_PARCELAS) throw new Error(`Máximo de ${MAX_PARCELAS} parcelas.`);
   const card = await cardFor(data);
   // Com cartão: a data digitada é a da compra; o vencimento é o da fatura em que cai
   const cardFields = (k: number) => {

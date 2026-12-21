@@ -1,5 +1,6 @@
 "use client";
 
+import { MAX_PARCELAS } from "@/lib/pends/limits";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Module } from "@prisma/client";
 import { X, ArrowDownRight, ArrowUpRight, Layers, CheckCircle2, Trash2, Kanban, Clock } from "lucide-react";
@@ -395,10 +396,10 @@ export function TransactionModal({ isOpen, onClose, onSaved, initialData, defaul
                       <input
                         type="number"
                         min={2}
-                        max={120}
+                        max={MAX_PARCELAS}
                         value={installments}
                         onChange={(e) => {
-                          const v = Math.max(2, Number(e.target.value) || 2);
+                          const v = Math.min(MAX_PARCELAS, Math.max(2, Number(e.target.value) || 2));
                           setInstallments(v);
                           if (startAt > v) setStartAt(v);
                         }}
