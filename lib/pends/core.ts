@@ -13,7 +13,11 @@ import { MAX_PARCELAS } from "./limits";
 
 export const CURRENT_USER = "Nicolas";
 
-// Helper com trava de ano seguro (impede qualquer ano bizarro tipo 2078)
+// Datas do app: aceita AAAA-MM-DD ou DD/MM/AAAA. Anos fora de ANO_MIN..ANO_MAX são lixo e caem em 2026.
+// (ANO_MAX cobre parcelamentos longos: financiamento de 35 anos termina depois de 2060.)
+export const ANO_MIN = 2020;
+export const ANO_MAX = 2100;
+
 export function parseLocalDateToMidday(dateStr?: string | null): Date {
   if (!dateStr || !dateStr.trim()) return new Date();
   const clean = dateStr.trim();
@@ -39,8 +43,7 @@ export function parseLocalDateToMidday(dateStr?: string | null): Date {
     return d;
   }
 
-  // TRAVA DEFINITIVA: se o ano for 2078 ou qualquer coisa fora da realidade, crava 2026!
-  if (year > 2035 || year < 2020) {
+  if (year > ANO_MAX || year < ANO_MIN) {
     year = 2026;
   }
 
@@ -78,7 +81,7 @@ export const round2 = (n: number) => Math.round(n * 100) / 100;
 
 export function safeYearMonth(year?: number, month?: number) {
   const now = new Date();
-  const y = year && year >= 2020 && year <= 2035 ? year : now.getFullYear();
+  const y = year && year >= ANO_MIN && year <= ANO_MAX ? year : now.getFullYear();
   const m = month !== undefined && !isNaN(month) && month >= 0 && month <= 11 ? month : now.getMonth();
   return { year: y, month: m };
 }
