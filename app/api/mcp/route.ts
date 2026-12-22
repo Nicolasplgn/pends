@@ -44,7 +44,7 @@ const handler = createMcpHandler(
       {
         title: "Listar pendências",
         description:
-          "Lista as pendências (cards do quadro) do Pends com filtros. Por padrão traz só as abertas, ordenadas por prazo.",
+          "Lista as pendências (cards do quadro) do Pends com filtros. Por padrão traz só as abertas, ordenadas por prazo. Busca com `texto` e status \"concluidas\" ou \"todas\" também procura no Arquivo de concluídos (campo `arquivadas`).",
         inputSchema: z.object({
           status: z.enum(["abertas", "concluidas", "todas"]).default("abertas").describe("abertas (padrão), concluidas ou todas"),
           modulo: z.string().trim().max(60).optional().describe("nome (ou parte) do módulo de vida, ex.: Trabalho"),
@@ -448,7 +448,7 @@ const handler = createMcpHandler(
       {
         title: "Conferir ClickUp × Pends",
         description:
-          "Compara as tarefas do ClickUp atribuídas ao usuário (trabalho na Wave, buscadas pelo conector Eu) com as pendências do módulo Trabalho: o que falta no Pends, o que está concluído de um lado e aberto do outro, o que foi rejeitado no ClickUp e segue aberto no Pends (rejeitadaNoClickupAbertaNoPends), o que está aberto no ClickUp mas aguardando no Pends (reabertaNoClickup) e quantas estão em dia. Só lê.",
+          "Compara as tarefas do ClickUp atribuídas ao usuário (trabalho na Wave, buscadas pelo conector Eu) com as pendências do módulo Trabalho: o que falta no Pends, o que está concluído de um lado e aberto do outro, o que foi rejeitado no ClickUp e segue aberto no Pends (rejeitadaNoClickupAbertaNoPends), o que está aberto no ClickUp mas aguardando no Pends (reabertaNoClickup) e quantas estão em dia (emDia + os grupos = total). Tarefa encerrada no ClickUp (completo, finalizado ou rejeitado) sem pendência conta como em dia e não pede ação; ela só aparece em fechadasSemPendencia, a título de informação. Só lê.",
         inputSchema: z.object({
           atualizar: z.boolean().default(true).describe("true (padrão) busca o ClickUp agora pelo Eu; false usa a última foto"),
         }),
