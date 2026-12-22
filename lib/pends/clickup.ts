@@ -257,6 +257,8 @@ export async function compareClickup() {
   const rejeitadaNoClickupAbertaNoPends: Pair[] = [];
   const reabertaNoClickup: (Pair & { automatica: boolean })[] = [];
   let emDia = 0;
+  // Só informativo (não é aviso): encerradas no ClickUp que nunca tiveram pendência. Contam em `emDia`.
+  const fechadasSemPendencia: { id: string; nome: string; status: string; lista: string }[] = [];
   const vinculos: { cardId: string; taskId: string; status: string; url: string; list: string; done: boolean; waiting: boolean }[] = [];
   for (const t of tasks) {
     const c = match.get(t.id);
@@ -265,6 +267,10 @@ export async function compareClickup() {
     if (c && !c.archived) vinculos.push({ cardId: c.id, taskId: t.id, status: clickupStatusLabel(t.status), url: t.url, list: t.list, done, waiting });
     if (!c) {
       if (!done && !clickupRejected(t.status)) faltaNoPends.push(view(t));
+      else {
+        emDia++;
+        fechadasSemPendencia.push({ id: t.id, nome: t.name, status: clickupStatusLabel(t.status), lista: t.list });
+      }
       continue;
     }
     const pair = { task: view(t), pendencia: { id: c.id.slice(0, 8), cardId: c.id, titulo: c.title, arquivada: !!c.archived } };
@@ -287,6 +293,7 @@ export async function compareClickup() {
     rejeitadaNoClickupAbertaNoPends,
     reabertaNoClickup,
     emDia,
+    fechadasSemPendencia,
     vinculos,
   };
 }

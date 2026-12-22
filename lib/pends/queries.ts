@@ -116,7 +116,47 @@ export async function listCards(f: {
     prisma.card.findMany({ where, select: cardSelect, orderBy: [{ dueDate: { sort: "asc", nulls: "last" } }, { order: "asc" }], take: f.limite }),
     prisma.card.count({ where }),
   ]);
-  return { total, mostrando: rows.length, pendencias: rows.map((c) => cardView(c)) };
+  const arquivadas = f.texto && f.status !== "abertas" ? await searchArchive(f, f.limite) : null;
+  return {
+    total,
+    mostrando: rows.length,
+    pendencias: rows.map((c) => cardView(c)),
+    ...(arquivadas ? { arquivadas } : {}),
+  };
+}
+
+/** Busca por texto (ou ficha) no Arquivo de concluídos, que o quadro não mostra mais. */
+async function searchArchive(f: { texto?: string; modulo?: string; prazoDe?: string; prazoAte?: string }, limite: number) {
+  const t = { contains: f.texto!, mode: "insensitive" as const };
+  const ficha = f.texto!.trim().replace(/^#/, "").toLowerCase();
+  const byRef = /^[0-9a-f]{4,36}$/.test(ficha) ? [{ id: { startsWith: ficha } }] : [];
+  const where = {
+    OR: [{ title: t }, { notes: t }, ...byRef],
+    ...(f.modulo ? { moduleTitle: { contains: f.modulo, mode: "insensitive" as const } } : {}),
+    ...(f.prazoDe || f.prazoAte
+      ? {
+          dueDate: {
+            ...(f.prazoDe ? { gte: new Date(`${f.prazoDe}T00:00:00Z`) } : {}),
+            ...(f.prazoAte ? { lte: new Date(`${f.prazoAte}T23:59:59Z`) } : {}),
+          },
+        }
+      : {}),
+  };
+  const [rows, total] = await Promise.all([
+    prisma.cardArchive.findMany({ where, orderBy: { archivedAt: "desc" }, take: limite }),
+    prisma.cardArchive.count({ where }),
+  ]);
+  return {
+    total,
+    itens: rows.map((a) => ({
+      id: shortRef(a.id),
+      titulo: a.title,
+      modulo: a.moduleTitle,
+      projeto: a.projectTitle,
+      concluidaEm: iso(a.completedAt),
+      arquivadaEm: iso(a.archivedAt),
+    })),
+  };
 }
 
 export async function createCardFromTool(i: {
