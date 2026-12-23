@@ -5,7 +5,7 @@
 //  - app/api/mcp    → token OAuth (lib/oauth.ts)
 // Nunca transforme este arquivo em "use server": exportaria tudo sem login.
 
-import { randomUUID } from "crypto";
+import { createHash, randomUUID } from "crypto";
 import { prisma } from "../prisma";
 import { invoiceDueDate, invoiceFor, parseMonthKey, shiftMonthKey } from "../invoice";
 import { afterStageChange } from "./clickup-sync";
@@ -129,6 +129,12 @@ export function routineOccurrence(r: { frequency: string; dueDay: number | null;
   return { date, start: new Date(Date.UTC(y, m, 1)), end: new Date(Date.UTC(y, m + 1, 0, 23, 59, 59, 999)) };
 }
 
+/** Id fixo por rotina + período: o Arquivo não guarda `recurringTaskId`, só o id do card. */
+export function routineCardId(routineId: string, periodStart: Date) {
+  const h = createHash("sha256").update(`${routineId}:${periodStart.toISOString().slice(0, 10)}`).digest("hex");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
+
 /** Cria (uma vez por período) o card de cada rotina ativa. Idempotente. */
 export async function spawnDueRoutines() {
   const routines = await prisma.recurringTask.findMany({ where: { kind: "TASK", active: true } });
@@ -145,26 +151,41 @@ export async function spawnDueRoutines() {
     const createdDay = Date.UTC(r.createdAt.getUTCFullYear(), r.createdAt.getUTCMonth(), r.createdAt.getUTCDate(), 12);
     if (occ.date.getTime() < createdDay) continue;
 
-    const exists = await prisma.card.findFirst({
-      where: { recurringTaskId: r.id, dueDate: { gte: occ.start, lte: occ.end } },
-      select: { id: true },
-    });
+    const id = routineCardId(r.id, occ.start);
+    const period = { gte: occ.start, lte: occ.end };
+    const exists =
+      (await prisma.card.findFirst({
+        where: { OR: [{ id }, { recurringTaskId: r.id, dueDate: period }] },
+        select: { id: true },
+      })) ??
+      // Concluído e arquivado sai do quadro, mas conta como feito (por título: cards antigos têm id aleatório)
+      (await prisma.cardArchive.findFirst({
+        where: { OR: [{ id }, { title: r.title, dueDate: period }] },
+        select: { id: true },
+      }));
     if (exists) continue;
 
     const count = await prisma.card.count({ where: { columnId: firstCol.id } });
-    await prisma.card.create({
-      data: {
-        title: r.title,
-        columnId: firstCol.id,
-        moduleId: r.moduleId,
-        priority: r.priority || "Normal",
-        dueDate: occ.date,
-        order: count,
-        recurringTaskId: r.id,
-        description: `Rotina ${r.frequency === "WEEKLY" ? "semanal" : "mensal"} gerada automaticamente.`,
-        history: { create: { action: "Sistema", details: "Gerada pela rotina recorrente", user: CURRENT_USER } },
-      },
-    });
+    try {
+      await prisma.card.create({
+        data: {
+          id,
+          title: r.title,
+          columnId: firstCol.id,
+          moduleId: r.moduleId,
+          priority: r.priority || "Normal",
+          dueDate: occ.date,
+          order: count,
+          recurringTaskId: r.id,
+          description: `Rotina ${r.frequency === "WEEKLY" ? "semanal" : "mensal"} gerada automaticamente.`,
+          history: { create: { action: "Sistema", details: "Gerada pela rotina recorrente", user: CURRENT_USER } },
+        },
+      });
+    } catch (e) {
+      // Duas cargas ao mesmo tempo: a outra já criou o card deste período
+      if ((e as { code?: string }).code === "P2002") continue;
+      throw e;
+    }
     created++;
   }
   return created;
