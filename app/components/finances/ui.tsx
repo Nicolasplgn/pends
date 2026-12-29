@@ -105,7 +105,7 @@ export function TxRow({
       <span className="w-1 self-stretch rounded-full shrink-0" style={{ backgroundColor: moduleColor }} />
 
       <div className="flex-1 min-w-0" onClick={onEdit} role="button">
-        <p className={`text-[13px] font-semibold truncate cursor-pointer ${tx.paid && !income ? "text-slate-500 line-through" : "text-slate-100"}`}>
+        <p className={`text-[13px] font-semibold truncate cursor-pointer ${tx.paid && !income ? "text-slate-300" : "text-slate-100"}`}>
           {tx.description}
         </p>
         <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 mt-0.5 text-[11px] text-slate-500">
@@ -137,7 +137,7 @@ export function TxRow({
       </div>
 
       <div className="text-right shrink-0">
-        <p className={`text-[13px] font-semibold ${income ? "text-emerald-400" : tx.paid ? "text-slate-500" : "text-slate-100"}`}>
+        <p className={`text-[13px] font-semibold ${income ? "text-emerald-400" : tx.paid ? "text-slate-300" : "text-slate-100"}`}>
           {income ? "+" : "−"} {brl(tx.amount)}
         </p>
         <p
@@ -149,7 +149,7 @@ export function TxRow({
             ? `${tx.paid ? "recebido" : "previsto"} · ${fmtDate(tx.dueDate, showYear)}`
             : tx.paid
               ? `pago · ${fmtDate(tx.dueDate, showYear)}`
-              : `${fmtDate(tx.dueDate, showYear)} · ${dueLabel(tx.dueDate)}`}
+              : dueLabel(tx.dueDate) === fmtDate(tx.dueDate, showYear) ? fmtDate(tx.dueDate, showYear) : `${fmtDate(tx.dueDate, showYear)} · ${dueLabel(tx.dueDate)}`}
         </p>
       </div>
 
