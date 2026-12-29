@@ -5,6 +5,7 @@
 import { CheckCircle2, Circle } from "lucide-react";
 import type { KanbanColumn, KanbanCardData } from "../../types";
 import { isCardOverdue } from "../../types";
+import { useClickupLink } from "./clickupLinks";
 
 interface KanbanTableViewProps {
   columns: KanbanColumn[];
@@ -31,7 +32,7 @@ export function KanbanTableView({ columns, filteredCards, onCardClick, onToggleC
               {cards.map((card) => {
                 const late = isCardOverdue(card.dueDate, card.completed);
                 return (
-                  <li key={card.id} className="flex items-center gap-3 py-2.5">
+                  <li key={card.id} className="flex items-center gap-3 py-2.5 flex-wrap sm:flex-nowrap">
                     <button type="button" onClick={() => onToggleComplete(card.id)} className="shrink-0 text-slate-600 hover:text-emerald-400 cursor-pointer" title={card.completed ? "Reabrir" : "Concluir"} aria-label={card.completed ? "Reabrir" : "Concluir"}>
                       {card.completed ? <CheckCircle2 size={17} className="text-emerald-400" /> : <Circle size={17} />}
                     </button>
@@ -43,6 +44,7 @@ export function KanbanTableView({ columns, filteredCards, onCardClick, onToggleC
                         {(card.priority === "Urgente" || card.priority === "Alta") && <span className="text-amber-400">{card.priority}</span>}
                       </span>
                     </button>
+                    <ClickupEtapa cardId={card.id} completed={card.completed} />
                     {card.dueDate && (
                       <span className={`shrink-0 text-xs ${late ? "text-rose-400" : "text-slate-500"}`}>
                         {new Date(card.dueDate).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "UTC" })}
@@ -57,5 +59,25 @@ export function KanbanTableView({ columns, filteredCards, onCardClick, onToggleC
         {groups.length === 0 && <p className="py-12 text-center text-sm text-slate-500">Nenhuma tarefa com esses filtros.</p>}
       </div>
     </div>
+  );
+}
+
+/** Etapa em que a tarefa está no ClickUp; âmbar quando não bate com o Pends. */
+function ClickupEtapa({ cardId, completed }: { cardId: string; completed: boolean }) {
+  const clickup = useClickupLink(cardId);
+  // ocupa a coluna mesmo sem ClickUp, para as datas ficarem alinhadas
+  if (!clickup) return <span className="hidden sm:block w-44 shrink-0" />;
+  const off = !clickup.waiting && clickup.done !== completed;
+  return (
+    <a
+      href={clickup.url}
+      target="_blank"
+      rel="noreferrer"
+      title={off ? "No ClickUp está diferente do Pends: confira" : `ClickUp · ${clickup.list}`}
+      className="order-last sm:order-none w-full sm:w-44 shrink-0 pl-7 sm:pl-0 text-xs truncate hover:underline"
+    >
+      <span className="text-slate-600">ClickUp </span>
+      <span className={off ? "text-amber-300" : "text-slate-300"}>{clickup.status}</span>
+    </a>
   );
 }

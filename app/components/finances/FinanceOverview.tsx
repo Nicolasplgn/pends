@@ -29,7 +29,7 @@ interface Props {
 }
 
 export function FinanceOverview({ data, handlers, onSetBudget, onPayCreditCard, onJumpMonth }: Props) {
-  const [showDone, setShowDone] = useState(false);
+  const [showDone, setShowDone] = useState(true);
 
   // ---------- AGENDA ----------
   // Entradas ficam num bloco próprio: não "vencem" nem entram em atrasadas.
