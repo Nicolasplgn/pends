@@ -15,6 +15,7 @@ import type { EuAviso, EuPrioridade, EuProjeto, EuResultado, EuStatusProjeto, Ka
 import { isCardOverdue } from "../../types";
 import { CHART, axisProps, tooltipProps } from "../shared/chart";
 import { LinkedInCard } from "./LinkedInCard";
+import { EntregasWave, Sites } from "./EuSitesEntregas";
 
 interface EuPanelProps {
   columns: KanbanColumn[];
@@ -355,6 +356,11 @@ export function EuPanel({ columns, projects, onFilterProject }: EuPanelProps) {
             )}
           </Painel>
         </div>
+      </div>
+
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
+        <Sites dados={d.sites} />
+        <EntregasWave entregas={d.entregas} />
       </div>
 
       {/* LINKEDIN */}

@@ -9,7 +9,7 @@ import {
 import type { CardDetails, KanbanColumn } from "../../types";
 import { isCardOverdue } from "../../types";
 import { 
-  getCardDetails, updateCardDetails, addComment, deleteCard, getAssignees, updateCardAssignee
+  getCardDetails, updateCardDetails, addComment, deleteCard, getAssignees, updateCardAssignee, getEntregaDaFicha
 } from "../../actions";
 
 interface CardDetailModalProps {
@@ -41,6 +41,8 @@ export function CardDetailModal({
   const [commentText, setCommentText] = useState("");
   const [assignee, setAssignee] = useState("");
   const [knownAssignees, setKnownAssignees] = useState<string[]>([]);
+  // guardado com o id: ao trocar de ficha, a data da anterior não aparece
+  const [entrega, setEntrega] = useState<{ cardId: string; quando: string | null } | null>(null);
 
   useEffect(() => {
     if (!isOpen || !cardId) return;
@@ -58,6 +60,7 @@ export function CardDetailModal({
       setLoadedFor(cardId);
     });
 
+    getEntregaDaFicha(cardId).then((quando) => { if (!cancelled) setEntrega({ cardId, quando }); }).catch(() => {});
     getAssignees().then((list) => { if (!cancelled) setKnownAssignees(list); }).catch(() => {});
 
     return () => {
@@ -179,6 +182,12 @@ export function CardDetailModal({
             <button type="button" onClick={onClose} className="p-2 text-slate-500 hover:text-white rounded cursor-pointer"><X size={18}/></button>
           </div>
         </div>
+
+        {entrega?.cardId === cardId && entrega.quando && (
+          <p className="px-6 pt-3 text-xs text-emerald-400">
+            Enviado ao Sirlovani em {new Date(entrega.quando).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit" })}
+          </p>
+        )}
 
         {loading ? (
           <div className="p-12 text-center text-slate-500 ">Carregando detalhes...</div>

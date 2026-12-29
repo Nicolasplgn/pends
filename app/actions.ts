@@ -262,6 +262,17 @@ export async function getEuResumo() {
   return obterResumoEu();
 }
 
+/** Data da entrega ao Sirlovani com a mesma ficha desta pendência (ou null). */
+export async function getEntregaDaFicha(cardId: string) {
+  await requireAuth();
+  const res = await obterResumoEu();
+  if (res.estado !== "ok") return null;
+  const norm = (s: string) => s.replace(/#/g, "").trim().toLowerCase();
+  const ficha = norm(cardId.substring(0, 6));
+  // a lista vem da mais nova para a mais antiga
+  return res.dados.entregas.find((e) => e.ficha && norm(e.ficha) === ficha)?.quando ?? null;
+}
+
 // ==========================================
 // 5. CARDS / PENDÊNCIAS
 // ==========================================
