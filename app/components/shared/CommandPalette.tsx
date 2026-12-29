@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Module } from "@prisma/client";
 import {
-  Search, Globe, Activity, Layout, Wallet, Sun, Plus, Receipt, Mail, Download, FileText, Layers, CornerDownLeft, KeyRound } from "lucide-react";
+  Search, Activity, Layout, Wallet, Sun, Plus, Receipt, Mail, Download, FileText, Layers, CornerDownLeft, KeyRound } from "lucide-react";
 import type { KanbanColumn } from "../../types";
 
-export type PaletteTab = "today" | "neural" | "dashboard" | "kanban" | "finances" | "cofre";
+export type PaletteTab = "today" | "dashboard" | "kanban" | "finances" | "cofre";
 
 interface Command {
   id: string;
@@ -47,10 +47,9 @@ export function CommandPalette({
       { id: "new-card", label: "Nova pendência", hint: "Pipeline", icon: <Plus size={15} />, keywords: "criar tarefa card", run: onNewCard },
       { id: "new-tx", label: "Novo lançamento", hint: "Finanças", icon: <Receipt size={15} />, keywords: "gasto despesa receita conta pagar", run: onNewTransaction },
       { id: "go-today", label: "Ir para Hoje", icon: <Sun size={15} />, keywords: "inicio dia pagar receber fazer", run: () => onNavigate("today") },
-      { id: "go-neural", label: "Ir para Visão Neural", icon: <Globe size={15} />, run: () => onNavigate("neural") },
       { id: "go-cofre", label: "Ir para o Cofre", icon: <KeyRound size={15} />, keywords: "senhas acessos login cofre", run: () => onNavigate("cofre") },
       { id: "go-dash", label: "Ir para o Painel", icon: <Activity size={15} />, keywords: "dashboard relatorio analytics modulos grafico", run: () => onNavigate("dashboard") },
-      { id: "go-kanban", label: "Ir para Pipeline", icon: <Layout size={15} />, keywords: "kanban quadro", run: () => onNavigate("kanban") },
+      { id: "go-kanban", label: "Ir para Tarefas", icon: <Layout size={15} />, keywords: "kanban quadro", run: () => onNavigate("kanban") },
       { id: "go-fin", label: "Ir para Finanças", icon: <Wallet size={15} />, keywords: "dinheiro gastos", run: () => onNavigate("finances") },
       { id: "digest", label: "Enviar resumo do dia por e-mail", icon: <Mail size={15} />, keywords: "lembrete notificacao", run: onSendDigest },
       { id: "backup", label: "Baixar backup (JSON)", icon: <Download size={15} />, keywords: "exportar copia seguranca", run: onBackup },
@@ -94,8 +93,8 @@ export function CommandPalette({
   }
 
   return (
-    <div className="fixed inset-0 z-80 flex items-start justify-center bg-black/70 backdrop-blur-sm p-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:p-4 sm:pt-[12vh]" onClick={onClose}>
-      <div className="w-full max-w-xl rounded-2xl border border-slate-700 bg-[#0a0f1d] shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-80 flex items-start justify-center bg-black/70 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:p-4 sm:pt-[12vh]" onClick={onClose}>
+      <div className="w-full max-w-xl rounded-lg border border-slate-700 bg-[#161618] shadow-xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-3 px-4 border-b border-slate-800">
           <Search size={16} className="text-slate-500 shrink-0" />
           <input
@@ -112,11 +111,11 @@ export function CommandPalette({
             placeholder="Buscar pendência ou ação…"
             className="flex-1 bg-transparent py-4 text-sm text-white outline-none placeholder:text-slate-500"
           />
-          <kbd className="text-[10px] font-mono text-slate-500 border border-slate-700 rounded px-1.5 py-0.5">esc</kbd>
+          <kbd className="text-[11px] font-mono text-slate-500 border border-slate-700 rounded px-1.5 py-0.5">esc</kbd>
         </div>
         <div ref={listRef} className="max-h-[50vh] overflow-y-auto p-1.5">
           {commands.length === 0 ? (
-            <p className="text-center text-xs text-slate-500 font-mono py-8">Nada encontrado.</p>
+            <p className="text-center text-xs text-slate-500 py-8">Nada encontrado.</p>
           ) : (
             commands.map((c, i) => (
               <button
@@ -131,13 +130,13 @@ export function CommandPalette({
               >
                 <span className="text-slate-400 shrink-0">{c.icon}</span>
                 <span className="flex-1 truncate">{c.label}</span>
-                {c.hint && <span className="text-[10px] font-mono text-slate-500 truncate max-w-32">{c.hint}</span>}
+                {c.hint && <span className="text-[11px] text-slate-500 truncate max-w-32">{c.hint}</span>}
                 {i === active && <CornerDownLeft size={12} className="text-slate-500 shrink-0" />}
               </button>
             ))
           )}
         </div>
-        <div className="flex items-center justify-between px-4 py-2 border-t border-slate-800 text-[10px] font-mono text-slate-500">
+        <div className="flex items-center justify-between px-4 py-2 border-t border-slate-800 text-[11px] text-slate-500">
           <span>↑↓ navegar · ↵ abrir</span>
           <span>Ctrl/⌘ + K</span>
         </div>

@@ -8,6 +8,8 @@ import type { Module } from "@prisma/client";
 import { ArrowUpRight, CheckCircle2, Circle, Wallet } from "lucide-react";
 import type { KanbanCardData, KanbanColumn } from "../../types";
 import { isCardOverdue } from "../../types";
+import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CHART, axisProps, tooltipProps, shortMoney } from "../shared/chart";
 import { daysUntil } from "../finances/format";
 
 interface ModulesPanelProps {
@@ -40,7 +42,7 @@ function Prazo({ i }: { i: Item }) {
   if (i.dias === null) return null;
   const txt = i.atrasada ? `${Math.abs(i.dias)}d atrasada` : i.dias === 0 ? "hoje" : i.dias === 1 ? "amanhã" : i.dias <= 6 ? `em ${i.dias}d` : new Date(i.dueDate!).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "UTC" });
   const cls = i.atrasada ? "text-rose-300 bg-rose-500/15" : i.dias <= 1 ? "text-amber-300 bg-amber-500/15" : "text-slate-400 bg-slate-800";
-  return <span className={`shrink-0 text-[10px] font-mono px-1.5 py-0.5 rounded ${cls}`}>{txt}</span>;
+  return <span className={`shrink-0 text-[11px] px-1.5 py-0.5 rounded ${cls}`}>{txt}</span>;
 }
 
 function Linha({ i, cor, modulo, onToggle, onOpen }: { i: Item; cor?: string; modulo?: string; onToggle: () => void; onOpen?: () => void }) {
@@ -54,7 +56,7 @@ function Linha({ i, cor, modulo, onToggle, onOpen }: { i: Item; cor?: string; mo
           {i.critica && <span className={`shrink-0 w-1.5 h-1.5 rounded-full ${i.priority === "Urgente" ? "bg-rose-500" : "bg-amber-500"}`} title={i.priority} />}
           <span className="truncate text-[13px] text-slate-100 group-hover:text-white">{i.title}</span>
         </span>
-        <span className="block text-[10px] text-slate-500 truncate">
+        <span className="block text-[11px] text-slate-500 truncate">
           {modulo && <span style={{ color: cor }}>{modulo} · </span>}
           {i.etapa}
           {i.assignee ? ` · com ${i.assignee}` : ""}
@@ -105,17 +107,16 @@ export function ModulesPanel({ modules, columns, moduleSpend, archivedByModule, 
   const mostrarAtencao = verTodas ? atencao : atencao.slice(0, 6);
   const modPorId = new Map(modules.map((m) => [m.id, m]));
 
+  const gastos = modules.map((m) => ({ name: m.title, gasto: moduleSpend?.[m.id]?.spent ?? 0, cor: m.color }));
+
   return (
     <div className="space-y-4">
       {/* PRECISA DE ATENÇÃO */}
-      <section className="bg-[#0b101f] border border-slate-800/90 rounded-3xl p-4 sm:p-5">
+      {atencao.length > 0 && <section className="bg-[#161618] border border-slate-800/90 rounded-xl p-4 sm:p-5">
         <div className="flex items-baseline justify-between gap-2 mb-2">
-          <h3 className="text-sm font-bold text-white">Precisa de atenção</h3>
+          <h3 className="text-sm font-semibold text-white">Precisa de atenção</h3>
           <span className="text-[11px] text-slate-500">atrasadas, vencendo em até 2 dias e urgentes</span>
         </div>
-        {atencao.length === 0 ? (
-          <p className="flex items-center gap-2 text-sm text-emerald-300 py-2"><CheckCircle2 size={16} /> Nada urgente agora.</p>
-        ) : (
           <>
             <ul className="divide-y divide-slate-800/70">
               {mostrarAtencao.map((i) => {
@@ -138,11 +139,10 @@ export function ModulesPanel({ modules, columns, moduleSpend, archivedByModule, 
               </button>
             )}
           </>
-        )}
-      </section>
+      </section>}
 
       {/* UM CARD POR MÓDULO */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {modules.map((m) => {
           const lista = porModulo.get(m.id) ?? [];
           const feitas = (feitasPorModulo.get(m.id) ?? 0) + (archivedByModule?.[m.id] ?? 0);
@@ -154,13 +154,13 @@ export function ModulesPanel({ modules, columns, moduleSpend, archivedByModule, 
           const resto = lista.filter((i) => !idsAtencao.has(i.id));
           const gasto = moduleSpend?.[m.id];
           return (
-            <section key={m.id} className="bg-[#0b101f] border border-slate-800/90 rounded-3xl p-4 sm:p-5 min-w-0">
+            <section key={m.id} className="bg-[#161618] border border-slate-800/90 rounded-xl p-4 min-w-0 flex flex-col">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="flex items-center gap-2 text-sm font-bold text-white min-w-0">
+                <h3 className="flex items-center gap-2 text-sm font-semibold text-white min-w-0">
                   <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: m.color }} />
                   <span className="truncate">{m.title}</span>
                 </h3>
-                <span className="text-[11px] font-mono text-slate-400 shrink-0">{pct}% feito</span>
+                {total > 0 && <span className="text-[11px] text-slate-400 shrink-0">{pct}% feito</span>}
               </div>
               <div className="h-1.5 rounded-full bg-slate-900 overflow-hidden mt-2">
                 <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: m.color }} />
@@ -173,14 +173,14 @@ export function ModulesPanel({ modules, columns, moduleSpend, archivedByModule, 
               </p>
               {gasto && (gasto.spent > 0 || gasto.budget) ? (
                 <p className="mt-1 flex items-center gap-1.5 text-[11px] text-slate-400">
-                  <Wallet size={12} className="text-emerald-400" />
+                  <Wallet size={12} className="text-slate-500" />
                   gasto no mês: <b className={gasto.budget && gasto.spent > gasto.budget ? "text-rose-300" : "text-slate-200"}>{brl(gasto.spent)}</b>
                   {gasto.budget ? <span className="text-slate-500">de {brl(gasto.budget)}</span> : null}
                 </p>
               ) : null}
 
               {lista.length === 0 ? (
-                <p className="mt-3 flex items-center gap-2 text-xs text-emerald-300"><CheckCircle2 size={14} /> Tudo em dia.</p>
+                <p className="mt-3 flex items-center gap-2 text-xs text-slate-500"><CheckCircle2 size={14} /> {total > 0 ? "Tudo em dia." : "Sem tarefas, só gastos."}</p>
               ) : resto.length > 0 ? (
                 <ul className="mt-2 divide-y divide-slate-800/60">
                   {resto.slice(0, 4).map((i) => (
@@ -191,17 +191,41 @@ export function ModulesPanel({ modules, columns, moduleSpend, archivedByModule, 
                 <p className="mt-3 text-[11px] text-slate-500">As abertas deste módulo estão em &ldquo;Precisa de atenção&rdquo;.</p>
               )}
 
+              {total > 0 && (
               <button
                 type="button"
                 onClick={() => onGoToPipeline(m.id)}
-                className="mt-3 inline-flex items-center gap-1 text-[11px] text-blue-300 hover:underline cursor-pointer"
+                className="mt-auto pt-3 self-start inline-flex items-center gap-1 text-[11px] text-blue-300 hover:underline cursor-pointer"
               >
-                {lista.length > 0 ? `Ver as ${lista.length} no Pipeline` : "Abrir no Pipeline"} <ArrowUpRight size={12} />
+                {lista.length > 0 ? `Ver as ${lista.length} no quadro` : "Abrir no quadro"} <ArrowUpRight size={12} />
               </button>
+              )}
             </section>
           );
         })}
       </div>
+
+      {/* GASTO DO MÊS */}
+      <section className="bg-[#161618] border border-slate-800 rounded-xl p-4 sm:p-5">
+        <h3 className="text-sm font-medium text-slate-200 mb-3">Gasto no mês por módulo</h3>
+        {gastos.some((g) => g.gasto > 0) ? (
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={gastos} margin={{ top: 4, right: 0, left: -8, bottom: 0 }}>
+                <CartesianGrid stroke={CHART.grid} vertical={false} />
+                <XAxis dataKey="name" {...axisProps} />
+                <YAxis {...axisProps} tickFormatter={shortMoney} />
+                <Tooltip {...tooltipProps} formatter={(v) => brl(Number(v))} />
+                <Bar dataKey="gasto" name="Gasto" radius={[4, 4, 0, 0]} maxBarSize={56}>
+                  {gastos.map((g) => <Cell key={g.name} fill={g.cor} />)}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        ) : (
+          <p className="py-8 text-center text-sm text-slate-500">Sem gastos neste mês.</p>
+        )}
+      </section>
     </div>
   );
 }

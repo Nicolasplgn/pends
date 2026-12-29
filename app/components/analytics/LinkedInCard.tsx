@@ -79,13 +79,13 @@ function Experiencia({ e, agora, ultima }: { e: EuLinkedinExperiencia; agora: nu
   return (
     <li className="relative pl-6 pb-4">
       {!ultima && <span className="absolute left-[7px] top-4 bottom-0 w-px bg-slate-800" aria-hidden />}
-      <span className={`absolute left-0 top-1 w-3.5 h-3.5 rounded-full border-2 ${atual ? "bg-emerald-500/30 border-emerald-400" : "bg-[#0b101f] border-slate-600"}`} aria-hidden />
+      <span className={`absolute left-0 top-1 w-3.5 h-3.5 rounded-full border-2 ${atual ? "bg-emerald-500/30 border-emerald-400" : "bg-[#161618] border-slate-600"}`} aria-hidden />
       <div className="flex flex-wrap items-baseline gap-x-2">
         <p className="text-sm font-semibold text-white">{e.cargo}</p>
-        {atual && <span className="text-[10px] font-mono px-1.5 py-px rounded bg-emerald-500/15 text-emerald-300">atual</span>}
+        {atual && <span className="text-[11px] px-1.5 py-px rounded bg-emerald-500/15 text-emerald-300">atual</span>}
       </div>
       <p className="text-xs text-slate-300">{e.empresa}</p>
-      <p className="text-[11px] font-mono text-slate-500">
+      <p className="text-[11px] text-slate-500">
         {periodo(e.inicio, e.fim)}{dur ? ` · ${dur}` : ""}{e.local ? ` · ${e.local}` : ""}
       </p>
       {e.descricao && (
@@ -112,10 +112,10 @@ export function LinkedInCard({ li, agora }: { li: EuLinkedin | null; agora: numb
 
   if (!li) {
     return (
-      <div className="bg-[#0b101f] border border-slate-800/90 rounded-3xl p-4 sm:p-5 flex items-start gap-3">
+      <div className="bg-[#161618] border border-slate-800/90 rounded-xl p-4 sm:p-5 flex items-start gap-3">
         <Linkedin size={18} className="text-sky-400 shrink-0 mt-0.5" />
         <div>
-          <p className="text-sm font-bold text-white">LinkedIn não importado</p>
+          <p className="text-sm font-semibold text-white">LinkedIn não importado</p>
           <p className="text-xs text-slate-400 mt-0.5">Peça ao Claude: <span className="text-slate-200">&ldquo;importa meu LinkedIn&rdquo;</span>.</p>
         </div>
       </div>
@@ -130,13 +130,13 @@ export function LinkedInCard({ li, agora }: { li: EuLinkedin | null; agora: numb
   const visiveis = todas || busca.trim() ? competencias : competencias.slice(0, MOSTRA_COMPETENCIAS);
 
   return (
-    <div className="bg-[#0b101f] border border-slate-800/90 rounded-3xl p-4 sm:p-5 min-w-0">
+    <div className="bg-[#161618] border border-slate-800/90 rounded-xl p-4 sm:p-5 min-w-0">
       <div className="flex items-center justify-between gap-2 mb-3">
-        <h4 className="text-xs font-bold text-white uppercase tracking-wide font-mono flex items-center gap-2">
+        <h4 className="text-xs font-semibold text-white flex items-center gap-2">
           <Linkedin size={14} className="text-sky-400" /> LinkedIn
         </h4>
         {importado && (
-          <span className={`text-[11px] font-mono ${velho ? "text-amber-300" : "text-slate-500"}`} title={li.importado_em}>
+          <span className={`text-[11px] ${velho ? "text-amber-300" : "text-slate-500"}`} title={li.importado_em}>
             importado em {importado.toLocaleDateString("pt-BR")}
           </span>
         )}
@@ -153,7 +153,7 @@ export function LinkedInCard({ li, agora }: { li: EuLinkedin | null; agora: numb
         {/* PERFIL + FORMAÇÃO + CERTIFICAÇÕES + IDIOMAS */}
         <div className="lg:col-span-2 space-y-4 min-w-0">
           <div>
-            <p className="text-base font-black text-white leading-tight">{li.nome}</p>
+            <p className="text-base font-semibold text-white leading-tight">{li.nome}</p>
             {li.titulo && <p className="text-xs text-slate-300 mt-0.5">{li.titulo}</p>}
             <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-1 text-[11px] text-slate-500">
               {li.local && <span className="inline-flex items-center gap-1"><MapPin size={11} /> {li.local}</span>}
@@ -168,14 +168,14 @@ export function LinkedInCard({ li, agora }: { li: EuLinkedin | null; agora: numb
 
           {li.resumo && (
             <div>
-              <p className="text-[10px] font-mono uppercase text-slate-500 mb-1">Resumo</p>
+              <p className="text-[11px] text-slate-500 mb-1">Resumo</p>
               <Recolhivel texto={li.resumo} />
             </div>
           )}
 
           {li.formacao.length > 0 && (
             <div>
-              <p className="text-[10px] font-mono uppercase text-slate-500 mb-1 flex items-center gap-1"><GraduationCap size={12} /> Formação</p>
+              <p className="text-[11px] text-slate-500 mb-1 flex items-center gap-1"><GraduationCap size={12} /> Formação</p>
               <ul className="space-y-1.5">
                 {li.formacao.map((f, i) => (
                   <li key={i} className="text-xs">
@@ -189,7 +189,7 @@ export function LinkedInCard({ li, agora }: { li: EuLinkedin | null; agora: numb
 
           {li.certificacoes.length > 0 && (
             <div>
-              <p className="text-[10px] font-mono uppercase text-slate-500 mb-1 flex items-center gap-1"><Award size={12} /> Certificações</p>
+              <p className="text-[11px] text-slate-500 mb-1 flex items-center gap-1"><Award size={12} /> Certificações</p>
               <ul className="space-y-1">
                 {li.certificacoes.map((c, i) => (
                   <li key={i} className="text-xs flex items-start justify-between gap-2">
@@ -203,7 +203,7 @@ export function LinkedInCard({ li, agora }: { li: EuLinkedin | null; agora: numb
                       )}
                       {c.emissor && <span className="text-slate-500"> · {c.emissor}</span>}
                     </span>
-                    {c.inicio && <span className="text-[10px] font-mono text-slate-500 shrink-0">{fmt(c.inicio)}</span>}
+                    {c.inicio && <span className="text-[11px] text-slate-500 shrink-0">{fmt(c.inicio)}</span>}
                   </li>
                 ))}
               </ul>
@@ -212,7 +212,7 @@ export function LinkedInCard({ li, agora }: { li: EuLinkedin | null; agora: numb
 
           {li.idiomas.length > 0 && (
             <div>
-              <p className="text-[10px] font-mono uppercase text-slate-500 mb-1 flex items-center gap-1"><Languages size={12} /> Idiomas</p>
+              <p className="text-[11px] text-slate-500 mb-1 flex items-center gap-1"><Languages size={12} /> Idiomas</p>
               <p className="text-xs text-slate-300">{li.idiomas.map((l) => (l.nivel ? `${l.nome} (${l.nivel})` : l.nome)).join(" · ")}</p>
             </div>
           )}
@@ -220,7 +220,7 @@ export function LinkedInCard({ li, agora }: { li: EuLinkedin | null; agora: numb
 
         {/* LINHA DO TEMPO */}
         <div className="lg:col-span-3 min-w-0">
-          <p className="text-[10px] font-mono uppercase text-slate-500 mb-2 flex items-center gap-1">
+          <p className="text-[11px] text-slate-500 mb-2 flex items-center gap-1">
             <Briefcase size={12} /> Experiências <span className="text-slate-600">· {li.experiencias_total}</span>
           </p>
           {li.experiencias.length === 0 ? (
@@ -246,14 +246,14 @@ export function LinkedInCard({ li, agora }: { li: EuLinkedin | null; agora: numb
       {li.competencias.length > 0 && (
         <div className="mt-4 pt-4 border-t border-slate-800/70">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
-            <p className="text-[10px] font-mono uppercase text-slate-500">Competências · {li.competencias.length}</p>
+            <p className="text-[11px] text-slate-500">Competências · {li.competencias.length}</p>
             <div className="relative sm:w-56">
               <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500" />
               <input
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
                 placeholder="Buscar competência"
-                className="w-full bg-[#050811] border border-slate-800 pl-7 pr-7 py-1.5 rounded-lg text-xs text-white placeholder:text-slate-500 outline-none focus:border-sky-500"
+                className="w-full bg-[#0e0e10] border border-slate-800 pl-7 pr-7 py-1.5 rounded-lg text-xs text-white placeholder:text-slate-500 outline-none focus:border-sky-500"
               />
               {busca && (
                 <button type="button" onClick={() => setBusca("")} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white cursor-pointer" aria-label="Limpar busca">

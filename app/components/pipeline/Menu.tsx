@@ -97,13 +97,13 @@ export function Menu({
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => e.stopPropagation()}
             style={{ left: pos.left, top: pos.top, bottom: pos.bottom, width: WIDTH, maxHeight: pos.maxH }}
-            className="fixed z-80 overflow-y-auto rounded-xl border border-slate-700 bg-[#0b101f] shadow-2xl p-1"
+            className="fixed z-80 overflow-y-auto rounded-xl border border-slate-700 bg-[#161618] shadow-xl p-1"
           >
             {items.map((it, i) => (
               <div key={`${it.label}-${i}`}>
                 {it.separator && <div className="my-1 h-px bg-slate-800" />}
                 {it.heading ? (
-                  <div className="px-2.5 pt-1.5 pb-1 text-[10px] font-mono uppercase tracking-wider text-slate-500">{it.label}</div>
+                  <div className="px-2.5 pt-1.5 pb-1 text-[11px] text-slate-500">{it.label}</div>
                 ) : (
                   <button
                     type="button"
@@ -120,7 +120,7 @@ export function Menu({
                   >
                     {it.icon && <span className="shrink-0 text-slate-400">{it.icon}</span>}
                     <span className="flex-1 truncate">{it.label}</span>
-                    {it.hint && <kbd className="text-[10px] font-mono text-slate-500">{it.hint}</kbd>}
+                    {it.hint && <kbd className="text-[11px] font-mono text-slate-500">{it.hint}</kbd>}
                   </button>
                 )}
               </div>

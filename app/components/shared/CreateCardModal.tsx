@@ -66,19 +66,19 @@ export function CreateCardModal({
 
   return (
     <div 
-      className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 sm:p-4"
+      className="fixed inset-0 bg-black/70 flex items-end sm:items-center justify-center z-50 sm:p-4"
       onClick={onClose}
     >
       <div 
-        className="bg-[#0f172a] border border-slate-800 p-5 sm:p-6 rounded-t-3xl sm:rounded-3xl w-full max-w-lg max-h-[92dvh] overflow-y-auto shadow-2xl text-slate-200 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+        className="bg-[#1c1c1f] border border-slate-800 p-5 sm:p-6 rounded-t-3xl sm:rounded-xl w-full max-w-lg max-h-[92dvh] overflow-y-auto shadow-xl text-slate-200 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="text-base font-bold text-white mb-4 uppercase tracking-wider font-mono">Nova Pendência</h3>
+        <h3 className="text-base font-semibold text-white mb-4 ">Nova Pendência</h3>
         <div className="space-y-4">
           <div>
-            <label className="text-[11px] font-bold text-slate-400 uppercase font-mono block mb-1">Título</label>
+            <label className="text-[11px] font-semibold text-slate-400 block mb-1">Título</label>
             <input 
-              className="w-full bg-[#070a12] border border-slate-800 p-2.5 rounded-xl text-sm text-white outline-none focus:border-blue-500" 
+              className="w-full bg-[#121214] border border-slate-800 p-2.5 rounded-xl text-sm text-white outline-none focus:border-blue-500" 
               placeholder="Ex: Pagar fatura da energia" 
               value={title} 
               onChange={(e) => setTitle(e.target.value)} 
@@ -86,11 +86,11 @@ export function CreateCardModal({
           </div>
           {projects.length > 0 && (
             <div>
-              <label className="text-[11px] font-bold text-slate-400 uppercase font-mono block mb-1">Projeto</label>
+              <label className="text-[11px] font-semibold text-slate-400 block mb-1">Projeto</label>
               <select
                 value={projectId}
                 onChange={(e) => setProjectId(e.target.value)}
-                className="w-full bg-[#070a12] border border-slate-800 p-2.5 rounded-xl text-xs text-white outline-none cursor-pointer"
+                className="w-full bg-[#121214] border border-slate-800 p-2.5 rounded-xl text-xs text-white outline-none cursor-pointer"
               >
                 <option value="">Sem projeto</option>
                 {projects.filter((p) => p.active).map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
@@ -100,9 +100,9 @@ export function CreateCardModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-[11px] font-bold text-slate-400 uppercase font-mono block mb-1">Módulo</label>
+              <label className="text-[11px] font-semibold text-slate-400 block mb-1">Módulo</label>
               <select 
-                className="w-full bg-[#070a12] border border-slate-800 p-2.5 rounded-xl text-xs text-white outline-none focus:border-blue-500 cursor-pointer" 
+                className="w-full bg-[#121214] border border-slate-800 p-2.5 rounded-xl text-xs text-white outline-none focus:border-blue-500 cursor-pointer" 
                 value={moduleId} 
                 onChange={(e) => setModuleId(e.target.value)}
               >
@@ -111,9 +111,9 @@ export function CreateCardModal({
               </select>
             </div>
             <div>
-              <label className="text-[11px] font-bold text-slate-400 uppercase font-mono block mb-1">Prioridade</label>
+              <label className="text-[11px] font-semibold text-slate-400 block mb-1">Prioridade</label>
               <select 
-                className="w-full bg-[#070a12] border border-slate-800 p-2.5 rounded-xl text-xs text-white outline-none focus:border-blue-500 cursor-pointer" 
+                className="w-full bg-[#121214] border border-slate-800 p-2.5 rounded-xl text-xs text-white outline-none focus:border-blue-500 cursor-pointer" 
                 value={priority} 
                 onChange={(e) => setPriority(e.target.value)}
               >
@@ -125,19 +125,19 @@ export function CreateCardModal({
             </div>
           </div>
           <div>
-            <label className="text-[11px] font-bold text-slate-400 uppercase font-mono block mb-1">Data Limite / Vencimento</label>
+            <label className="text-[11px] font-semibold text-slate-400 block mb-1">Data Limite / Vencimento</label>
             <input 
               type="date" 
-              className="w-full bg-[#070a12] border border-slate-800 p-2.5 rounded-xl text-xs text-white outline-none focus:border-blue-500 font-mono" 
+              className="w-full bg-[#121214] border border-slate-800 p-2.5 rounded-xl text-xs text-white outline-none focus:border-blue-500 " 
               value={dueDate} 
               onChange={(e) => setDueDate(e.target.value)} 
             />
           </div>
           <div>
-            <label className="text-[11px] font-bold text-slate-400 uppercase font-mono block mb-1">Descrição</label>
+            <label className="text-[11px] font-semibold text-slate-400 block mb-1">Descrição</label>
             <textarea 
               rows={3} 
-              className="w-full bg-[#070a12] border border-slate-800 p-2.5 rounded-xl text-xs text-white outline-none focus:border-blue-500 resize-none" 
+              className="w-full bg-[#121214] border border-slate-800 p-2.5 rounded-xl text-xs text-white outline-none focus:border-blue-500 resize-none" 
               placeholder="Detalhes opcionais..." 
               value={desc} 
               onChange={(e) => setDesc(e.target.value)} 
@@ -148,7 +148,7 @@ export function CreateCardModal({
           <button 
             type="button" 
             onClick={onClose} 
-            className="px-4 py-2 text-xs font-bold text-slate-400 hover:bg-slate-800 rounded-xl cursor-pointer"
+            className="px-4 py-2 text-xs font-semibold text-slate-400 hover:bg-slate-800 rounded-xl cursor-pointer"
           >
             Cancelar
           </button>
@@ -156,7 +156,7 @@ export function CreateCardModal({
             type="button" 
             disabled={loading}
             onClick={() => { void handleSubmit(); }} 
-            className="px-4 py-2 bg-blue-600 disabled:opacity-50 text-white rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-blue-500 cursor-pointer"
+            className="px-4 py-2 bg-blue-600 disabled:opacity-50 text-white rounded-xl text-xs font-semibold hover:bg-blue-500 cursor-pointer"
           >
             {loading ? "Criando..." : "Criar"}
           </button>

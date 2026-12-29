@@ -1,8 +1,9 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #0e0e10;
+  --foreground: #e4e4e7;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -12,17 +13,26 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Tema escuro neutro: o "slate" azulado do app vira cinza puro */
+@theme {
+  --color-slate-50: #fafafa;
+  --color-slate-100: #f4f4f5;
+  --color-slate-200: #e4e4e7;
+  --color-slate-300: #d4d4d8;
+  --color-slate-400: #a1a1aa;
+  --color-slate-500: #7c7c85;
+  --color-slate-600: #56565e;
+  --color-slate-700: #38383f;
+  --color-slate-800: #27272b;
+  --color-slate-900: #1c1c1f;
+  --color-slate-950: #0e0e10;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Celular: campos com 16px evitam o zoom automático do iOS ao focar */
@@ -37,4 +47,12 @@ body {
 /* Toque: sem destaque azul padrão e sem "pull to refresh" acidental no quadro */
 html {
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Imprimir/PDF: sai só o relatório, em papel branco */
+@media print {
+  body *:not(:has(#relatorio)):not(#relatorio):not(#relatorio *) { display: none !important; }
+  html, body, body *:has(#relatorio) { position: static !important; display: block !important; height: auto !important; max-height: none !important; overflow: visible !important; border: 0 !important; box-shadow: none !important; background: #fff !important; }
+  #relatorio { overflow: visible !important; }
+  #relatorio, #relatorio * { color: #111 !important; border-color: #ccc !important; background: transparent !important; }
 }

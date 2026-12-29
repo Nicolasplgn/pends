@@ -40,25 +40,25 @@ export function ProjectsModal({ isOpen, onClose, projects, onChanged }: Props) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm sm:p-4" onClick={onClose}>
-      <div className="w-full sm:max-w-md max-h-[90dvh] flex flex-col rounded-t-3xl sm:rounded-3xl border border-slate-800 bg-[#0a0f1d] shadow-2xl" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 sm:p-4" onClick={onClose}>
+      <div className="w-full sm:max-w-md max-h-[90dvh] flex flex-col rounded-t-3xl sm:rounded-xl border border-slate-800 bg-[#161618] shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
-          <h2 className="flex items-center gap-2 text-sm font-bold text-white uppercase tracking-wider font-mono">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-white ">
             <FolderKanban size={15} className="text-violet-400" /> Projetos
           </h2>
           <button onClick={onClose} className="text-slate-400 hover:text-white cursor-pointer" aria-label="Fechar"><X size={18} /></button>
         </div>
         <div className="p-5 space-y-3 overflow-y-auto pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-          <p className="text-[11px] text-slate-500 font-mono">Cliente ou frente de trabalho (ex.: Cliente A, Projeto B…). Cada card pode ter um projeto, e o relatório sai por projeto.</p>
+          <p className="text-[11px] text-slate-500 ">Cliente ou frente de trabalho (ex.: Cliente A, Projeto B…). Cada card pode ter um projeto, e o relatório sai por projeto.</p>
 
           {projects.map((p) =>
             editing === p.id ? (
               <EditRow key={p.id} title={title} setTitle={setTitle} color={color} setColor={setColor} onSave={save} onCancel={() => setEditing(null)} />
             ) : (
-              <div key={p.id} className="flex items-center gap-3 px-3 py-2.5 rounded-xl border border-slate-800 bg-[#050811]">
+              <div key={p.id} className="flex items-center gap-3 px-3 py-2.5 rounded-xl border border-slate-800 bg-[#0e0e10]">
                 <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: p.color }} />
                 <span className="flex-1 min-w-0 text-sm text-slate-100 truncate">{p.title}</span>
-                <span className="text-[10px] font-mono text-slate-500">{p._count?.cards ?? 0} cards</span>
+                <span className="text-[11px] text-slate-500">{p._count?.cards ?? 0} cards</span>
                 <button onClick={() => { setEditing(p.id); setTitle(p.title); setColor(p.color); setError(""); }} className="p-1.5 text-slate-500 hover:text-white cursor-pointer" aria-label="Editar"><Pencil size={13} /></button>
                 <button
                   onClick={async () => {
@@ -78,7 +78,7 @@ export function ProjectsModal({ isOpen, onClose, projects, onChanged }: Props) {
           {editing === "new" ? (
             <EditRow title={title} setTitle={setTitle} color={color} setColor={setColor} onSave={save} onCancel={() => setEditing(null)} />
           ) : (
-            <button onClick={startNew} className="w-full py-2.5 rounded-xl border-2 border-dashed border-slate-700 hover:border-violet-500/60 text-slate-400 hover:text-violet-300 text-xs font-bold font-mono cursor-pointer">
+            <button onClick={startNew} className="w-full py-2.5 rounded-xl border-2 border-dashed border-slate-700 hover:border-violet-500/60 text-slate-400 hover:text-violet-300 text-xs font-semibold cursor-pointer">
               + Novo projeto
             </button>
           )}
@@ -100,19 +100,19 @@ function EditRow({ title, setTitle, color, setColor, onSave, onCancel }: {
         onChange={(e) => setTitle(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Enter") onSave(); if (e.key === "Escape") onCancel(); }}
         placeholder="Nome do projeto"
-        className="w-full bg-[#050811] border border-slate-800 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-violet-500"
+        className="w-full bg-[#0e0e10] border border-slate-800 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-violet-500"
       />
       <div className="flex items-center justify-between">
         <div className="flex gap-1.5">
           {COLORS.map((c) => (
             <button key={c} type="button" onClick={() => setColor(c)} aria-label={`Cor ${c}`}
-              className={`w-6 h-6 rounded-full cursor-pointer ${color === c ? "ring-2 ring-white ring-offset-2 ring-offset-[#0a0f1d]" : ""}`}
+              className={`w-6 h-6 rounded-full cursor-pointer ${color === c ? "ring-2 ring-white ring-offset-2 ring-offset-[#161618]" : ""}`}
               style={{ backgroundColor: c }} />
           ))}
         </div>
         <div className="flex gap-1">
           <button onClick={onCancel} className="px-2 py-1 text-xs text-slate-400 cursor-pointer">cancelar</button>
-          <button onClick={onSave} className="flex items-center gap-1 px-3 py-1 rounded-lg bg-violet-500 text-white text-xs font-bold cursor-pointer"><Check size={12} /> Salvar</button>
+          <button onClick={onSave} className="flex items-center gap-1 px-3 py-1 rounded-lg bg-violet-500 text-white text-xs font-semibold cursor-pointer"><Check size={12} /> Salvar</button>
         </div>
       </div>
     </div>

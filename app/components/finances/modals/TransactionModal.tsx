@@ -33,8 +33,8 @@ interface TransactionModalProps {
 
 
 const inputCls =
-  "w-full bg-[#050811] border border-slate-800 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-blue-500 transition-colors";
-const labelCls = "text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1";
+  "w-full bg-[#0e0e10] border border-slate-800 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-blue-500 transition-colors";
+const labelCls = "text-[11px] font-semibold text-slate-400 block mb-1";
 
 export function TransactionModal({ isOpen, onClose, onSaved, initialData, defaults, modules, onDelete, onKanban }: TransactionModalProps) {
   const isEdit = !!initialData;
@@ -196,13 +196,13 @@ export function TransactionModal({ isOpen, onClose, onSaved, initialData, defaul
   const accent = type === "INCOME" ? "emerald" : "rose";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 sm:p-4" onClick={onClose}>
       <div
-        className="w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-slate-800 bg-[#0a0f1d] shadow-2xl"
+        className="w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-lg border border-slate-800 bg-[#161618] shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800 sticky top-0 bg-[#0a0f1d] z-10">
-          <h2 className="text-sm font-bold text-white uppercase tracking-wider font-mono">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800 sticky top-0 bg-[#161618] z-10">
+          <h2 className="text-sm font-semibold text-white ">
             {isEdit ? "Editar lançamento" : "Novo lançamento"}
           </h2>
           <button onClick={onClose} className="text-slate-400 hover:text-white cursor-pointer" aria-label="Fechar">
@@ -221,7 +221,7 @@ export function TransactionModal({ isOpen, onClose, onSaved, initialData, defaul
                   // Troca de tipo: se a forma atual não vale para ele (ex.: cartão na entrada), volta para Pix
                   if (!metodosDoTipo(t).includes(method)) setMethod("PIX");
                 }}
-                className={`flex items-center justify-center gap-2 py-2.5 rounded-xl border text-xs font-bold font-mono transition cursor-pointer ${
+                className={`flex items-center justify-center gap-2 py-2.5 rounded-xl border text-xs font-semibold transition cursor-pointer ${
                   type === t
                     ? t === "INCOME"
                       ? "bg-emerald-500/10 border-emerald-500/50 text-emerald-400"
@@ -258,7 +258,7 @@ export function TransactionModal({ isOpen, onClose, onSaved, initialData, defaul
                   value={amount}
                   onChange={(e) => setAmount(e.target.value)}
                   placeholder="0,00"
-                  className={`${inputCls} pl-9 font-bold font-mono ${accent === "emerald" ? "text-emerald-300" : ""}`}
+                  className={`${inputCls} pl-9 font-semibold ${accent === "emerald" ? "text-emerald-300" : ""}`}
                 />
               </div>
             </div>
@@ -302,7 +302,7 @@ export function TransactionModal({ isOpen, onClose, onSaved, initialData, defaul
                   type="button"
                   onClick={() => setMethod(m)}
                   className={`flex items-center justify-center gap-1.5 py-2 rounded-lg border text-xs transition cursor-pointer ${
-                    method === m ? "bg-slate-800 border-slate-600 text-white font-bold" : "border-slate-800 text-slate-500 hover:text-white"
+                    method === m ? "bg-slate-800 border-slate-600 text-white font-semibold" : "border-slate-800 text-slate-500 hover:text-white"
                   }`}
                 >
                   <MethodIcon method={m} size={12} /> {PAY_METHOD_LABEL[m]}
@@ -324,7 +324,7 @@ export function TransactionModal({ isOpen, onClose, onSaved, initialData, defaul
                           type="button"
                           onClick={() => setCreditCardId(c.id)}
                           className={`px-2.5 py-1 rounded-lg border text-xs cursor-pointer ${
-                            creditCardId === c.id ? "text-white bg-slate-800 font-bold" : "border-slate-800 text-slate-400"
+                            creditCardId === c.id ? "text-white bg-slate-800 font-semibold" : "border-slate-800 text-slate-400"
                           }`}
                           style={{ borderColor: creditCardId === c.id ? c.color : undefined }}
                         >
@@ -338,7 +338,7 @@ export function TransactionModal({ isOpen, onClose, onSaved, initialData, defaul
                         <select
                           value={invoiceMonth}
                           onChange={(e) => setInvoiceMonth(e.target.value)}
-                          className="bg-[#050811] border border-slate-700 rounded px-2 py-1 text-xs text-white outline-none"
+                          className="bg-[#0e0e10] border border-slate-700 rounded px-2 py-1 text-xs text-white outline-none"
                         >
                           <option value="">
                             {isEdit && initialData?.invoiceMonth
@@ -350,7 +350,7 @@ export function TransactionModal({ isOpen, onClose, onSaved, initialData, defaul
                       </label>
                     )}
                     {cardPreview && (
-                      <p className="text-[11px] font-mono text-amber-200">
+                      <p className="text-[11px] text-amber-200">
                         {cardPreview.n > 1
                           ? <>Parcelas de <b>{invoiceLabel(cardPreview.first.invoiceMonth)}</b> a <b>{invoiceLabel(cardPreview.last.invoiceMonth)}</b> (1ª vence {cardPreview.first.dueDate.toLocaleDateString("pt-BR", { timeZone: "UTC" })})</>
                           : <>Cai na fatura de <b>{invoiceLabel(cardPreview.first.invoiceMonth)}</b>, que vence {cardPreview.first.dueDate.toLocaleDateString("pt-BR", { timeZone: "UTC" })}</>}
@@ -363,8 +363,8 @@ export function TransactionModal({ isOpen, onClose, onSaved, initialData, defaul
           </div>
 
           {!isEdit && (
-            <div className="rounded-xl border border-slate-800 bg-[#070a12] p-3 space-y-3">
-              <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-300">
+            <div className="rounded-xl border border-slate-800 bg-[#121214] p-3 space-y-3">
+              <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-300">
                 <input
                   type="checkbox"
                   checked={isInstallment}
@@ -382,7 +382,7 @@ export function TransactionModal({ isOpen, onClose, onSaved, initialData, defaul
                         key={mode}
                         type="button"
                         onClick={() => setAmountMode(mode)}
-                        className={`py-1.5 rounded-lg border text-[11px] font-mono cursor-pointer ${
+                        className={`py-1.5 rounded-lg border text-[11px] cursor-pointer ${
                           amountMode === mode ? "border-violet-500/60 bg-violet-500/10 text-violet-300" : "border-slate-800 text-slate-500"
                         }`}
                       >
@@ -419,7 +419,7 @@ export function TransactionModal({ isOpen, onClose, onSaved, initialData, defaul
                     </div>
                   </div>
                   {preview && (
-                    <p className="text-[11px] font-mono text-violet-300 bg-violet-500/5 border border-violet-500/20 rounded-lg px-3 py-2">
+                    <p className="text-[11px] text-violet-300 bg-violet-500/5 border border-violet-500/20 rounded-lg px-3 py-2">
                       {installments}x de <b>{brl(preview.parcel)}</b> · total {brl(preview.total)}
                       {startAt > 1 && <> · lançando {preview.count} restantes ({brl(preview.remaining)})</>}
                     </p>
@@ -431,7 +431,7 @@ export function TransactionModal({ isOpen, onClose, onSaved, initialData, defaul
 
           {isEdit && initialData?.isInstallment && (
             <div className="rounded-xl border border-violet-500/30 bg-violet-500/5 p-3">
-              <p className="text-[10px] font-bold text-violet-300 uppercase tracking-wider mb-2 font-mono">
+              <p className="text-[11px] font-semibold text-violet-300 mb-2 ">
                 Parcela {initialData.installmentCurrent}/{initialData.installmentTotal} — aplicar alterações em:
               </p>
               <div className="grid grid-cols-3 gap-1.5">
@@ -445,7 +445,7 @@ export function TransactionModal({ isOpen, onClose, onSaved, initialData, defaul
                     type="button"
                     onClick={() => setScope(s)}
                     className={`py-1.5 rounded-lg border text-[11px] cursor-pointer ${
-                      scope === s ? "border-violet-500/60 bg-violet-500/15 text-white font-bold" : "border-slate-800 text-slate-400"
+                      scope === s ? "border-violet-500/60 bg-violet-500/15 text-white font-semibold" : "border-slate-800 text-slate-400"
                     }`}
                   >
                     {label}
@@ -481,7 +481,7 @@ export function TransactionModal({ isOpen, onClose, onSaved, initialData, defaul
             <button
               type="button"
               onClick={() => setPaidOverride(!paid)}
-              className="text-[11px] font-mono text-slate-400 hover:text-white underline underline-offset-2 cursor-pointer"
+              className="text-[11px] text-slate-400 hover:text-white underline underline-offset-2 cursor-pointer"
             >
               {paid ? (type === "INCOME" ? "ainda não caiu" : "ainda não paguei") : type === "INCOME" ? "já caiu" : "já paguei"}
             </button>
@@ -518,7 +518,7 @@ export function TransactionModal({ isOpen, onClose, onSaved, initialData, defaul
             <button
               type="submit"
               disabled={saving}
-              className="px-5 py-2 rounded-lg bg-emerald-500 text-slate-950 text-xs font-bold hover:bg-emerald-400 disabled:opacity-60 transition cursor-pointer"
+              className="px-5 py-2 rounded-lg bg-emerald-500 text-slate-950 text-xs font-semibold hover:bg-emerald-400 disabled:opacity-60 transition cursor-pointer"
             >
               {saving ? "Salvando..." : isEdit ? "Salvar" : "Lançar"}
             </button>

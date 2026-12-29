@@ -40,8 +40,8 @@ function forca(s: string) {
   return { label: "fraca", cls: "bg-rose-500", w: "30%" };
 }
 
-const input = "w-full bg-[#050811] border border-slate-800 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-emerald-500";
-const label = "text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1";
+const input = "w-full bg-[#0e0e10] border border-slate-800 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-emerald-500";
+const label = "text-[11px] font-semibold text-slate-400 block mb-1";
 
 export function CredencialModal({
   isOpen, onClose, onSaved, inicial, projetos, modules,
@@ -109,10 +109,10 @@ export function CredencialModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4" onClick={onClose}>
-      <form onSubmit={salvar} onClick={(e) => e.stopPropagation()} className="w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-slate-800 bg-[#0a0f1d] shadow-2xl">
+    <div className="fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center sm:p-4" onClick={onClose}>
+      <form onSubmit={salvar} onClick={(e) => e.stopPropagation()} className="w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-lg border border-slate-800 bg-[#161618] shadow-xl">
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
-          <h2 className="text-sm font-bold text-white uppercase tracking-wider font-mono">{inicial ? "Editar acesso" : "Novo acesso"}</h2>
+          <h2 className="text-sm font-semibold text-white ">{inicial ? "Editar acesso" : "Novo acesso"}</h2>
           <button type="button" onClick={onClose} className="text-slate-400 hover:text-white cursor-pointer" aria-label="Fechar"><X size={18} /></button>
         </div>
         <div className="p-5 space-y-3.5">
@@ -140,7 +140,7 @@ export function CredencialModal({
                   onChange={(e) => setSenha(e.target.value)}
                   placeholder={inicial ? "••••••" : "senha"}
                   autoComplete="new-password"
-                  className={`${input} font-mono pr-9`}
+                  className={`${input} pr-9`}
                 />
                 <button type="button" onClick={() => setVerSenha((v) => !v)} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white cursor-pointer" aria-label={verSenha ? "Esconder" : "Mostrar"}>
                   {verSenha ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -158,7 +158,7 @@ export function CredencialModal({
             {f && (
               <div className="mt-1.5 flex items-center gap-2">
                 <div className="h-1 flex-1 rounded-full bg-slate-800 overflow-hidden"><div className={`h-full ${f.cls}`} style={{ width: f.w }} /></div>
-                <span className="text-[10px] font-mono text-slate-400">{f.label}</span>
+                <span className="text-[11px] text-slate-400">{f.label}</span>
               </div>
             )}
           </div>
@@ -194,7 +194,7 @@ export function CredencialModal({
         </div>
         <div className="flex justify-end gap-2 px-5 py-4 border-t border-slate-800">
           <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg border border-slate-800 text-xs text-slate-400 hover:text-white cursor-pointer">Cancelar</button>
-          <button type="submit" disabled={busy} className="px-5 py-2 rounded-lg bg-emerald-500 text-slate-950 text-xs font-bold hover:bg-emerald-400 disabled:opacity-60 cursor-pointer">
+          <button type="submit" disabled={busy} className="px-5 py-2 rounded-lg bg-emerald-500 text-slate-950 text-xs font-semibold hover:bg-emerald-400 disabled:opacity-60 cursor-pointer">
             {busy ? "Salvando..." : "Salvar"}
           </button>
         </div>

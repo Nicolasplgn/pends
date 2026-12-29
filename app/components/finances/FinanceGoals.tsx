@@ -40,7 +40,7 @@ export function FinanceGoals({ goals, onChanged }: Props) {
           <button
             type="button"
             onClick={() => setModal({ open: true, goal: null })}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 text-white text-[11px] font-bold hover:bg-slate-700 cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 text-white text-[11px] font-semibold hover:bg-slate-700 cursor-pointer"
           >
             <Plus size={12} /> Nova meta
           </button>
@@ -70,8 +70,8 @@ export function FinanceGoals({ goals, onChanged }: Props) {
 
       {confirmDel && (
         <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/80 p-4" onClick={() => setConfirmDel(null)}>
-          <div className="w-full max-w-sm rounded-2xl border border-slate-800 bg-[#0a0f1d] p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-sm font-bold text-white">Excluir a meta “{confirmDel.title}”?</h3>
+          <div className="w-full max-w-sm rounded-lg border border-slate-800 bg-[#161618] p-5 space-y-3" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-sm font-semibold text-white">Excluir a meta “{confirmDel.title}”?</h3>
             <p className="text-xs text-slate-400">Os lançamentos de aporte já feitos continuam no financeiro.</p>
             <div className="flex justify-end gap-2">
               <button onClick={() => setConfirmDel(null)} className="px-4 py-2 rounded-lg border border-slate-800 text-xs text-slate-400 cursor-pointer">Cancelar</button>
@@ -81,7 +81,7 @@ export function FinanceGoals({ goals, onChanged }: Props) {
                   setConfirmDel(null);
                   onChanged("Meta excluída");
                 }}
-                className="px-4 py-2 rounded-lg bg-rose-500/20 border border-rose-500 text-rose-200 text-xs font-bold cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-rose-500/20 border border-rose-500 text-rose-200 text-xs font-semibold cursor-pointer"
               >
                 Excluir
               </button>
@@ -113,15 +113,15 @@ function GoalCard({ goal: g, onEdit, onDelete, onChanged }: { goal: Goal; onEdit
   }
 
   return (
-    <div className={`rounded-xl border bg-[#050811] p-4 space-y-3 ${done ? "border-emerald-500/40" : "border-slate-800"}`}>
+    <div className={`rounded-xl border bg-[#0e0e10] p-4 space-y-3 ${done ? "border-emerald-500/40" : "border-slate-800"}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="flex items-center gap-2 text-sm font-bold text-white truncate">
+          <p className="flex items-center gap-2 text-sm font-semibold text-white truncate">
             <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: g.color }} />
             {g.title}
-            {done && <span className="text-[10px] text-emerald-400 font-mono">✓ concluída</span>}
+            {done && <span className="text-[11px] text-emerald-400 ">✓ concluída</span>}
           </p>
-          <p className="text-[11px] text-slate-500 font-mono mt-0.5">
+          <p className="text-[11px] text-slate-500 mt-0.5">
             {brl(g.saved)} de {brl(g.target)} · {pct}%
           </p>
         </div>
@@ -133,7 +133,7 @@ function GoalCard({ goal: g, onEdit, onDelete, onChanged }: { goal: Goal; onEdit
 
       <Bar value={g.saved} max={g.target} color={g.color} />
 
-      <div className="text-[10px] font-mono text-slate-400 space-y-0.5">
+      <div className="text-[11px] text-slate-400 space-y-0.5">
         {!done && g.monthly ? (
           <p>
             {brl(g.monthly)}/mês → chega lá em{" "}
@@ -161,14 +161,14 @@ function GoalCard({ goal: g, onEdit, onDelete, onChanged }: { goal: Goal; onEdit
             onChange={(e) => setValue(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && void move(1)}
             placeholder={g.monthly ? moneyToInput(g.monthly) : "0,00"}
-            className="w-full bg-[#0a0f1d] border border-slate-800 rounded-lg pl-8 pr-2 py-1.5 text-xs text-white font-mono outline-none focus:border-emerald-500"
+            className="w-full bg-[#161618] border border-slate-800 rounded-lg pl-8 pr-2 py-1.5 text-xs text-white outline-none focus:border-emerald-500"
           />
         </div>
         <button
           type="button"
           disabled={busy}
           onClick={() => void move(1)}
-          className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-500 text-slate-950 text-[11px] font-bold disabled:opacity-50 cursor-pointer"
+          className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-500 text-slate-950 text-[11px] font-semibold disabled:opacity-50 cursor-pointer"
           title="Guardar (vira uma saída paga na categoria Metas)"
         >
           <PiggyBank size={12} /> Guardar
@@ -224,14 +224,14 @@ function GoalModal({ goal, onClose, onSaved }: { goal: Goal | null; onClose: () 
     }
   }
 
-  const input = "w-full bg-[#050811] border border-slate-800 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-blue-500";
-  const label = "text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1";
+  const input = "w-full bg-[#0e0e10] border border-slate-800 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-blue-500";
+  const label = "text-[11px] font-semibold text-slate-400 block mb-1";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm sm:p-4" onClick={onClose}>
-      <form onSubmit={submit} onClick={(e) => e.stopPropagation()} className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl border border-slate-800 bg-[#0a0f1d] p-5 space-y-4">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 sm:p-4" onClick={onClose}>
+      <form onSubmit={submit} onClick={(e) => e.stopPropagation()} className="w-full sm:max-w-md rounded-t-3xl sm:rounded-lg border border-slate-800 bg-[#161618] p-5 space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-white uppercase tracking-wider font-mono">{goal ? "Editar meta" : "Nova meta"}</h2>
+          <h2 className="text-sm font-semibold text-white ">{goal ? "Editar meta" : "Nova meta"}</h2>
           <button type="button" onClick={onClose} className="text-slate-400 hover:text-white cursor-pointer" aria-label="Fechar"><X size={18} /></button>
         </div>
         <div>
@@ -241,15 +241,15 @@ function GoalModal({ goal, onClose, onSaved }: { goal: Goal | null; onClose: () 
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className={label}>Valor alvo</label>
-            <input inputMode="decimal" value={target} onChange={(e) => setTarget(e.target.value)} placeholder="10.000,00" className={`${input} font-mono`} />
+            <input inputMode="decimal" value={target} onChange={(e) => setTarget(e.target.value)} placeholder="10.000,00" className={`${input} `} />
           </div>
           <div>
             <label className={label}>Já guardado</label>
-            <input inputMode="decimal" value={saved} onChange={(e) => setSaved(e.target.value)} className={`${input} font-mono`} />
+            <input inputMode="decimal" value={saved} onChange={(e) => setSaved(e.target.value)} className={`${input} `} />
           </div>
           <div>
             <label className={label}>Aporte por mês</label>
-            <input inputMode="decimal" value={monthly} onChange={(e) => setMonthly(e.target.value)} placeholder="opcional" className={`${input} font-mono`} />
+            <input inputMode="decimal" value={monthly} onChange={(e) => setMonthly(e.target.value)} placeholder="opcional" className={`${input} `} />
           </div>
           <div>
             <label className={label}>Prazo</label>
@@ -262,7 +262,7 @@ function GoalModal({ goal, onClose, onSaved }: { goal: Goal | null; onClose: () 
               key={c}
               type="button"
               onClick={() => setColor(c)}
-              className={`w-7 h-7 rounded-full cursor-pointer ${color === c ? "ring-2 ring-white ring-offset-2 ring-offset-[#0a0f1d]" : ""}`}
+              className={`w-7 h-7 rounded-full cursor-pointer ${color === c ? "ring-2 ring-white ring-offset-2 ring-offset-[#161618]" : ""}`}
               style={{ backgroundColor: c }}
               aria-label={`Cor ${c}`}
             />
@@ -271,7 +271,7 @@ function GoalModal({ goal, onClose, onSaved }: { goal: Goal | null; onClose: () 
         {error && <p className="text-xs text-rose-400">{error}</p>}
         <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
           <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg border border-slate-800 text-xs text-slate-400 cursor-pointer">Cancelar</button>
-          <button type="submit" className="px-5 py-2 rounded-lg bg-emerald-500 text-slate-950 text-xs font-bold cursor-pointer">Salvar</button>
+          <button type="submit" className="px-5 py-2 rounded-lg bg-emerald-500 text-slate-950 text-xs font-semibold cursor-pointer">Salvar</button>
         </div>
       </form>
     </div>
@@ -280,9 +280,9 @@ function GoalModal({ goal, onClose, onSaved }: { goal: Goal | null; onClose: () 
 
 function Stat({ label, value, tone }: { label: string; value: string; tone: string }) {
   return (
-    <div className="rounded-2xl border border-slate-800 bg-[#0a0f1d] p-4">
-      <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold font-mono">{label}</p>
-      <p className={`text-xl font-bold font-mono mt-1 ${tone}`}>{value}</p>
+    <div className="rounded-lg border border-slate-800 bg-[#161618] p-4">
+      <p className="text-[11px] text-slate-400 font-semibold ">{label}</p>
+      <p className={`text-xl font-semibold mt-1 ${tone}`}>{value}</p>
     </div>
   );
 }

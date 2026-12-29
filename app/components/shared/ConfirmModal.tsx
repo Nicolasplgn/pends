@@ -42,21 +42,21 @@ export function ConfirmModal({
 
   return (
     <div 
-      className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200"
+      className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div 
-        className="bg-[#0b101f] border border-slate-800 w-full max-w-md rounded-3xl shadow-2xl p-6 text-slate-200"
+        className="bg-[#161618] border border-slate-800 w-full max-w-md rounded-xl shadow-xl p-6 text-slate-200"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start gap-3.5 mb-4">
-          <div className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
+          <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
             danger ? "bg-red-500/15 border border-red-500/30 text-red-400" : "bg-amber-500/15 border border-amber-500/30 text-amber-400"
           }`}>
             <AlertTriangle size={20} />
           </div>
           <div>
-            <h3 className="text-base font-bold text-white uppercase font-mono tracking-wide">
+            <h3 className="text-base font-semibold text-white ">
               {title}
             </h3>
             <p className="text-xs text-slate-400 mt-1 font-sans leading-relaxed">
@@ -69,7 +69,7 @@ export function ConfirmModal({
           <button 
             type="button" 
             onClick={onClose} 
-            className="px-4 py-2.5 text-xs font-bold font-mono text-slate-400 hover:bg-slate-800 rounded-xl cursor-pointer"
+            className="px-4 py-2.5 text-xs font-semibold text-slate-400 hover:bg-slate-800 rounded-xl cursor-pointer"
           >
             {cancelText}
           </button>
@@ -77,10 +77,10 @@ export function ConfirmModal({
             type="button" 
             disabled={loading}
             onClick={handleConfirm} 
-            className={`px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider font-mono shadow-lg transition-all cursor-pointer ${
+            className={`px-5 py-2.5 rounded-xl text-xs font-semibold shadow-lg transition-all cursor-pointer ${
               danger 
-                ? "bg-red-600 hover:bg-red-500 text-white shadow-red-600/20" 
-                : "bg-blue-600 hover:bg-blue-500 text-white shadow-blue-600/20"
+                ? "bg-red-600 hover:bg-red-500 text-white " 
+                : "bg-blue-600 hover:bg-blue-500 text-white "
             }`}
           >
             {loading ? "Aguarde..." : confirmText}

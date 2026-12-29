@@ -18,8 +18,8 @@ interface RecurringModalProps {
 }
 
 const inputCls =
-  "w-full bg-[#050811] border border-slate-800 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-blue-500";
-const labelCls = "text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1";
+  "w-full bg-[#0e0e10] border border-slate-800 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-blue-500";
+const labelCls = "text-[11px] font-semibold text-slate-400 block mb-1";
 
 /** Do mês passado até 10 meses à frente, como "2026-11" */
 function launchMonths() {
@@ -108,13 +108,13 @@ export function RecurringModal({ isOpen, onClose, onSaved, initialData, modules 
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 sm:p-4" onClick={onClose}>
       <div
-        className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl border border-slate-800 bg-[#0a0f1d] shadow-2xl"
+        className="w-full sm:max-w-md rounded-t-3xl sm:rounded-lg border border-slate-800 bg-[#161618] shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
-          <h2 className="text-sm font-bold text-white uppercase tracking-wider font-mono">
+          <h2 className="text-sm font-semibold text-white ">
             {initialData ? "Editar conta fixa" : "Nova conta fixa"}
           </h2>
           <button onClick={onClose} className="text-slate-400 hover:text-white cursor-pointer" aria-label="Fechar">
@@ -129,7 +129,7 @@ export function RecurringModal({ isOpen, onClose, onSaved, initialData, modules 
                 key={t}
                 type="button"
                 onClick={() => { setType(t); if (!metodosDoTipo(t).includes(method)) setMethod("PIX"); }}
-                className={`flex items-center justify-center gap-2 py-2 rounded-xl border text-xs font-bold font-mono cursor-pointer ${
+                className={`flex items-center justify-center gap-2 py-2 rounded-xl border text-xs font-semibold cursor-pointer ${
                   type === t
                     ? t === "INCOME"
                       ? "bg-emerald-500/10 border-emerald-500/50 text-emerald-400"
@@ -153,7 +153,7 @@ export function RecurringModal({ isOpen, onClose, onSaved, initialData, modules 
               <label className={labelCls}>Valor mensal</label>
               <div className="relative">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-sm">R$</span>
-                <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0,00" className={`${inputCls} pl-9 font-mono font-bold`} />
+                <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0,00" className={`${inputCls} pl-9 font-semibold`} />
               </div>
             </div>
             <div>
@@ -209,7 +209,7 @@ export function RecurringModal({ isOpen, onClose, onSaved, initialData, modules 
                   key={o.label}
                   type="button"
                   onClick={() => setAutoLaunch(o.auto)}
-                  className={`flex items-center justify-center gap-1.5 py-2 rounded-xl border text-xs font-bold font-mono cursor-pointer ${
+                  className={`flex items-center justify-center gap-1.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer ${
                     autoLaunch === o.auto ? "bg-sky-500/10 border-sky-500/50 text-sky-300" : "border-slate-800 text-slate-500"
                   }`}
                 >
@@ -240,7 +240,7 @@ export function RecurringModal({ isOpen, onClose, onSaved, initialData, modules 
             <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg border border-slate-800 text-xs text-slate-400 hover:text-white cursor-pointer">
               Cancelar
             </button>
-            <button type="submit" disabled={saving} className="px-5 py-2 rounded-lg bg-emerald-500 text-slate-950 text-xs font-bold hover:bg-emerald-400 disabled:opacity-60 cursor-pointer">
+            <button type="submit" disabled={saving} className="px-5 py-2 rounded-lg bg-emerald-500 text-slate-950 text-xs font-semibold hover:bg-emerald-400 disabled:opacity-60 cursor-pointer">
               {saving ? "Salvando..." : "Salvar"}
             </button>
           </div>

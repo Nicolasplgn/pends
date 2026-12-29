@@ -88,7 +88,7 @@ export function FinanceCards({ onNewPurchase, onChanged, refreshKey }: Props) {
             key={c.id}
             type="button"
             onClick={() => setSelected(c.id)}
-            className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer transition-colors ${
+            className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
               selected === c.id ? "bg-slate-800 text-white" : "border-slate-800 text-slate-400 hover:text-white"
             }`}
             style={{ borderColor: selected === c.id ? c.color : undefined }}
@@ -115,43 +115,43 @@ export function FinanceCards({ onNewPurchase, onChanged, refreshKey }: Props) {
       ) : (
         <>
           {/* RESUMO DO CARTÃO */}
-          <div className="rounded-2xl border border-slate-800 bg-[#0a0f1d] p-4 space-y-3">
+          <div className="rounded-lg border border-slate-800 bg-[#161618] p-4 space-y-3">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="flex items-center gap-2 text-sm font-bold text-white">
+                <p className="flex items-center gap-2 text-sm font-semibold text-white">
                   <CreditCard size={16} style={{ color: card.color }} /> {card.name}
                   <button type="button" onClick={() => setEditing(card)} className="p-1 text-slate-500 hover:text-white cursor-pointer" aria-label="Editar cartão">
                     <Pencil size={12} />
                   </button>
                 </p>
-                <p className="text-[11px] font-mono text-slate-500 mt-0.5">
+                <p className="text-[11px] text-slate-500 mt-0.5">
                   fecha dia {card.closingDay} · vence dia {card.dueDay} · compra hoje cai na fatura de <b className="text-slate-300">{invoiceLabel(card.currentKey)}</b>
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => onNewPurchase(card.id)}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold hover:bg-emerald-400 cursor-pointer"
+                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-semibold hover:bg-emerald-400 cursor-pointer"
               >
                 <Plus size={14} /> Nova compra
               </button>
             </div>
             <div className="space-y-1">
-              <div className="flex justify-between text-[11px] font-mono">
+              <div className="flex justify-between text-[11px] ">
                 <span className="text-slate-400">Limite usado (tudo que ainda não foi pago)</span>
-                <span className="text-white font-bold">
+                <span className="text-white font-semibold">
                   {brl(card.used)}{card.limit ? <span className="text-slate-500 font-normal"> de {brl(card.limit)}</span> : null}
                 </span>
               </div>
               {card.limit ? (
                 <>
                   <Bar value={card.used} max={card.limit} color={card.color} over={card.used > card.limit} />
-                  <p className={`text-[11px] font-mono ${card.available! < 0 ? "text-rose-400" : "text-emerald-400"}`}>
+                  <p className={`text-[11px] ${card.available! < 0 ? "text-rose-400" : "text-emerald-400"}`}>
                     disponível {brl(card.available!)}
                   </p>
                 </>
               ) : (
-                <p className="text-[10px] font-mono text-slate-500">Informe o limite no lápis do cartão pra ver quanto sobra.</p>
+                <p className="text-[11px] text-slate-500">Informe o limite no lápis do cartão pra ver quanto sobra.</p>
               )}
             </div>
           </div>
@@ -163,7 +163,7 @@ export function FinanceCards({ onNewPurchase, onChanged, refreshKey }: Props) {
                 const st = STATUS[inv.status];
                 const isOpen = open === `${card.id}-${inv.key}`;
                 return (
-                  <div key={inv.key} className={`rounded-xl border ${inv.isCurrent ? "border-blue-500/40" : "border-slate-800"} bg-[#050811]`}>
+                  <div key={inv.key} className={`rounded-xl border ${inv.isCurrent ? "border-blue-500/40" : "border-slate-800"} bg-[#0e0e10]`}>
                     <div className="flex items-center gap-2 px-3 py-2.5">
                       <button
                         type="button"
@@ -174,10 +174,10 @@ export function FinanceCards({ onNewPurchase, onChanged, refreshKey }: Props) {
                         {isOpen ? <ChevronDown size={14} className="text-slate-500 shrink-0" /> : <ChevronRight size={14} className="text-slate-500 shrink-0" />}
                         <span className="min-w-0">
                           <span className="flex items-center gap-2">
-                            <span className="text-sm font-bold text-white capitalize">{invoiceLabel(inv.key)}</span>
-                            <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded border ${st.cls}`}>{st.label}</span>
+                            <span className="text-sm font-semibold text-white capitalize">{invoiceLabel(inv.key)}</span>
+                            <span className={`text-[11px] px-1.5 py-0.5 rounded border ${st.cls}`}>{st.label}</span>
                           </span>
-                          <span className="block text-[10px] font-mono text-slate-500">
+                          <span className="block text-[11px] text-slate-500">
                             fecha {fmtDate(inv.closingDate)} · vence {fmtDate(inv.dueDate)} · {inv.items.length} lançamento(s)
                           </span>
                         </span>
@@ -193,17 +193,17 @@ export function FinanceCards({ onNewPurchase, onChanged, refreshKey }: Props) {
                               if (e.key === "Enter") void saveTotal(inv, adjusting.value);
                               if (e.key === "Escape") setAdjusting(null);
                             }}
-                            className="w-24 bg-[#0a0f1d] border border-amber-500/50 rounded px-2 py-1 text-xs text-white font-mono text-right outline-none"
+                            className="w-24 bg-[#161618] border border-amber-500/50 rounded px-2 py-1 text-xs text-white text-right outline-none"
                             aria-label="Total da fatura no banco"
                           />
                           <button type="button" disabled={busy === inv.key} onClick={() => void saveTotal(inv, adjusting.value)}
-                            className="px-2 py-1 rounded bg-amber-500 text-slate-950 text-[10px] font-bold disabled:opacity-50 cursor-pointer">ok</button>
+                            className="px-2 py-1 rounded bg-amber-500 text-slate-950 text-[11px] font-semibold disabled:opacity-50 cursor-pointer">ok</button>
                         </span>
                       ) : (
                         <button
                           type="button"
                           onClick={() => setAdjusting({ key: inv.key, value: moneyToInput(inv.total) })}
-                          className={`text-sm font-bold font-mono shrink-0 hover:underline decoration-dotted cursor-pointer ${inv.paid ? "text-slate-500" : "text-white"}`}
+                          className={`text-sm font-semibold shrink-0 hover:underline decoration-dotted cursor-pointer ${inv.paid ? "text-slate-500" : "text-white"}`}
                           title="Ajustar o total pelo valor do banco"
                         >
                           {brl(inv.total)}
@@ -217,22 +217,22 @@ export function FinanceCards({ onNewPurchase, onChanged, refreshKey }: Props) {
                           </button>
                         ) : (
                           <button type="button" disabled={busy === inv.key} onClick={() => void pay(inv, true)}
-                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-emerald-500/40 text-emerald-300 text-[11px] font-bold hover:bg-emerald-500/10 disabled:opacity-50 cursor-pointer">
+                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold hover:bg-emerald-500/10 disabled:opacity-50 cursor-pointer">
                             <CheckCircle2 size={12} /> Pagar
                           </button>
                         ))}
                     </div>
                     {isOpen && (
                       <div className="border-t border-slate-800/80 divide-y divide-slate-800/60">
-                        {inv.items.length === 0 && <p className="px-4 py-3 text-xs text-slate-500 font-mono">Nenhuma compra nesta fatura ainda.</p>}
+                        {inv.items.length === 0 && <p className="px-4 py-3 text-xs text-slate-500 ">Nenhuma compra nesta fatura ainda.</p>}
                         {inv.items.map((t) => (
                           <div key={t.id} className="flex items-center gap-3 px-4 py-2 text-xs">
-                            <span className="w-11 shrink-0 font-mono text-slate-500">{t.purchaseDate ? fmtDate(t.purchaseDate) : "—"}</span>
+                            <span className="w-11 shrink-0 text-slate-500">{t.purchaseDate ? fmtDate(t.purchaseDate) : "—"}</span>
                             <span className="flex-1 min-w-0">
                               <span className={`block truncate ${t.paid ? "text-slate-500" : "text-slate-200"}`}>{t.description}</span>
-                              <span className="block text-[10px] text-slate-500 truncate">{t.category}{t.notes ? ` · ${t.notes}` : ""}</span>
+                              <span className="block text-[11px] text-slate-500 truncate">{t.category}{t.notes ? ` · ${t.notes}` : ""}</span>
                             </span>
-                            <span className={`font-mono font-bold shrink-0 ${t.type === "INCOME" ? "text-emerald-400" : t.paid ? "text-slate-500" : "text-slate-100"}`}>
+                            <span className={`font-semibold shrink-0 ${t.type === "INCOME" ? "text-emerald-400" : t.paid ? "text-slate-500" : "text-slate-100"}`}>
                               {t.type === "INCOME" ? "+" : "−"} {brl(t.amount)}
                             </span>
                           </div>
@@ -285,14 +285,14 @@ function CardModal({ card, onClose, onSaved }: { card: Card | null; onClose: () 
     }
   }
 
-  const input = "w-full bg-[#050811] border border-slate-800 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-blue-500";
-  const label = "text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1";
+  const input = "w-full bg-[#0e0e10] border border-slate-800 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-blue-500";
+  const label = "text-[11px] font-semibold text-slate-400 block mb-1";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm sm:p-4" onClick={onClose}>
-      <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl border border-slate-800 bg-[#0a0f1d] p-5 space-y-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 sm:p-4" onClick={onClose}>
+      <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-lg border border-slate-800 bg-[#161618] p-5 space-y-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-white uppercase tracking-wider font-mono">{card ? "Editar cartão" : "Novo cartão"}</h2>
+          <h2 className="text-sm font-semibold text-white ">{card ? "Editar cartão" : "Novo cartão"}</h2>
           <button onClick={onClose} className="text-slate-400 hover:text-white cursor-pointer" aria-label="Fechar"><X size={18} /></button>
         </div>
         <div>
@@ -310,16 +310,16 @@ function CardModal({ card, onClose, onSaved }: { card: Card | null; onClose: () 
           </div>
           <div>
             <label className={label}>Limite</label>
-            <input inputMode="decimal" value={limit} onChange={(e) => setLimit(e.target.value)} placeholder="opcional" className={`${input} font-mono`} />
+            <input inputMode="decimal" value={limit} onChange={(e) => setLimit(e.target.value)} placeholder="opcional" className={`${input} `} />
           </div>
         </div>
-        <p className="text-[10px] font-mono text-slate-500">
+        <p className="text-[11px] text-slate-500">
           O dia de fechamento está no app do banco (&quot;melhor dia de compra&quot; = dia do fechamento). Compra nesse dia ou depois vai pra fatura seguinte.
         </p>
         <div className="flex gap-2">
           {COLORS.map((c) => (
             <button key={c} type="button" onClick={() => setColor(c)} aria-label={`Cor ${c}`}
-              className={`w-7 h-7 rounded-full cursor-pointer ${color === c ? "ring-2 ring-white ring-offset-2 ring-offset-[#0a0f1d]" : ""}`}
+              className={`w-7 h-7 rounded-full cursor-pointer ${color === c ? "ring-2 ring-white ring-offset-2 ring-offset-[#161618]" : ""}`}
               style={{ backgroundColor: c }} />
           ))}
         </div>
@@ -340,7 +340,7 @@ function CardModal({ card, onClose, onSaved }: { card: Card | null; onClose: () 
             </button>
           )}
           <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg border border-slate-800 text-xs text-slate-400 cursor-pointer">Cancelar</button>
-          <button type="button" onClick={() => void save()} className="px-5 py-2 rounded-lg bg-emerald-500 text-slate-950 text-xs font-bold cursor-pointer">Salvar</button>
+          <button type="button" onClick={() => void save()} className="px-5 py-2 rounded-lg bg-emerald-500 text-slate-950 text-xs font-semibold cursor-pointer">Salvar</button>
         </div>
       </div>
     </div>

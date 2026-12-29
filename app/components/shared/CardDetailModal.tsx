@@ -151,25 +151,25 @@ export function CardDetailModal({
 
   return (
     <div 
-      className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 sm:p-4"
+      className="fixed inset-0 bg-black/80 flex items-end sm:items-center justify-center z-50 sm:p-4"
       onClick={onClose}
     >
       <div 
-        className="bg-[#0f172a] border border-slate-800 w-full max-w-2xl rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col max-h-[92dvh] sm:max-h-[90vh] overflow-hidden text-slate-200 pb-[env(safe-area-inset-bottom)]"
+        className="bg-[#1c1c1f] border border-slate-800 w-full max-w-2xl rounded-t-3xl sm:rounded-xl shadow-xl flex flex-col max-h-[92dvh] sm:max-h-[90vh] overflow-hidden text-slate-200 pb-[env(safe-area-inset-bottom)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="p-5 border-b border-slate-800/80 flex items-center justify-between bg-[#0a0f1d]">
+        <div className="p-5 border-b border-slate-800/80 flex items-center justify-between bg-[#161618]">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-mono uppercase bg-blue-950 text-blue-300 border border-blue-800 px-2.5 py-1 rounded">
+            <span className="text-xs bg-blue-950 text-blue-300 border border-blue-800 px-2.5 py-1 rounded">
               FICHA #{cardId?.substring(0, 6)}
             </span>
-            <span className="text-xs text-slate-500 font-mono">Etapa: {data?.column?.title}</span>
+            <span className="text-xs text-slate-500 ">Etapa: {data?.column?.title}</span>
             {data?.completed ? (
-              <span className="text-[10px] font-mono uppercase bg-emerald-950 text-emerald-400 border border-emerald-800 px-2 py-0.5 rounded">
+              <span className="text-[11px] bg-emerald-950 text-emerald-400 border border-emerald-800 px-2 py-0.5 rounded">
                 ✓ Concluída
               </span>
             ) : overdue ? (
-              <span className="text-[10px] font-mono uppercase bg-red-950 text-red-400 border border-red-800 px-2 py-0.5 rounded flex items-center gap-1">
+              <span className="text-[11px] bg-red-950 text-red-400 border border-red-800 px-2 py-0.5 rounded flex items-center gap-1">
                 <AlertTriangle size={11} /> Vencida
               </span>
             ) : null}
@@ -181,11 +181,11 @@ export function CardDetailModal({
         </div>
 
         {loading ? (
-          <div className="p-12 text-center text-slate-500 font-mono">Carregando detalhes...</div>
+          <div className="p-12 text-center text-slate-500 ">Carregando detalhes...</div>
         ) : (
           <div className="p-6 overflow-y-auto space-y-5 flex-1">
             <div>
-              <label className="text-[11px] font-bold text-slate-400 uppercase font-mono flex items-center justify-between mb-1">
+              <label className="text-[11px] font-semibold text-slate-400 flex items-center justify-between mb-1">
                 <span className="flex items-center gap-1.5"><Pencil size={11} /> Título da pendência (toque para editar)</span>
                 {titleStatus === "saving" && <span className="text-slate-500 normal-case">salvando…</span>}
                 {titleStatus === "saved" && <span className="text-emerald-400 normal-case">salvo ✓</span>}
@@ -197,7 +197,7 @@ export function CardDetailModal({
                   // Cresce conforme o texto (títulos longos aparecem inteiros)
                   if (el) { el.style.height = "auto"; el.style.height = `${el.scrollHeight}px`; }
                 }}
-                className="w-full bg-[#070a12] border border-slate-800 hover:border-slate-600 p-2.5 rounded-xl text-base font-semibold text-white outline-none focus:border-blue-500 resize-none overflow-hidden leading-snug"
+                className="w-full bg-[#121214] border border-slate-800 hover:border-slate-600 p-2.5 rounded-xl text-base font-semibold text-white outline-none focus:border-blue-500 resize-none overflow-hidden leading-snug"
                 value={title}
                 onChange={(e) => {
                   setTitle(e.target.value.replace(/\n/g, " "));
@@ -218,7 +218,7 @@ export function CardDetailModal({
             </div>
 
             <div>
-              <label className="text-[11px] font-bold text-slate-400 uppercase font-mono block mb-1">Com quem está</label>
+              <label className="text-[11px] font-semibold text-slate-400 block mb-1">Com quem está</label>
               <div className="flex flex-wrap items-center gap-1.5">
                 {["", ...knownAssignees.filter((n) => n !== assignee), ...(assignee ? [assignee] : [])]
                   .filter((v, i, arr) => arr.indexOf(v) === i)
@@ -228,7 +228,7 @@ export function CardDetailModal({
                       type="button"
                       onClick={() => void saveAssignee(name)}
                       className={`px-2.5 py-1 rounded-lg border text-xs cursor-pointer transition-colors ${
-                        assignee === name ? "border-violet-500/60 bg-violet-500/15 text-violet-200 font-bold" : "border-slate-800 text-slate-400 hover:text-white"
+                        assignee === name ? "border-violet-500/60 bg-violet-500/15 text-violet-200 font-semibold" : "border-slate-800 text-slate-400 hover:text-white"
                       }`}
                     >
                       {name || "Comigo"}
@@ -236,7 +236,7 @@ export function CardDetailModal({
                   ))}
                 <input
                   placeholder="+ outra pessoa"
-                  className="w-32 bg-[#070a12] border border-slate-800 px-2 py-1 rounded-lg text-xs text-white outline-none focus:border-violet-500"
+                  className="w-32 bg-[#121214] border border-slate-800 px-2 py-1 rounded-lg text-xs text-white outline-none focus:border-violet-500"
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
                       const v = (e.target as HTMLInputElement).value.trim();
@@ -252,9 +252,9 @@ export function CardDetailModal({
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="text-[11px] font-bold text-slate-400 uppercase font-mono block mb-1">Módulo</label>
+                <label className="text-[11px] font-semibold text-slate-400 block mb-1">Módulo</label>
                 <select 
-                  className="w-full bg-[#070a12] border border-slate-800 p-2 rounded-xl text-xs text-white outline-none cursor-pointer"
+                  className="w-full bg-[#121214] border border-slate-800 p-2 rounded-xl text-xs text-white outline-none cursor-pointer"
                   value={moduleId}
                   onChange={(e) => { 
                     const val = e.target.value; 
@@ -268,9 +268,9 @@ export function CardDetailModal({
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-slate-400 uppercase font-mono block mb-1">Prioridade</label>
+                <label className="text-[11px] font-semibold text-slate-400 block mb-1">Prioridade</label>
                 <select 
-                  className="w-full bg-[#070a12] border border-slate-800 p-2 rounded-xl text-xs text-white outline-none cursor-pointer"
+                  className="w-full bg-[#121214] border border-slate-800 p-2 rounded-xl text-xs text-white outline-none cursor-pointer"
                   value={priority}
                   onChange={(e) => { 
                     const val = e.target.value; 
@@ -286,11 +286,11 @@ export function CardDetailModal({
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-slate-400 uppercase font-mono block mb-1">Prazo / Vencimento</label>
+                <label className="text-[11px] font-semibold text-slate-400 block mb-1">Prazo / Vencimento</label>
                 <input 
                   type="date"
-                  className={`w-full bg-[#070a12] border p-2 rounded-xl text-xs font-mono outline-none ${
-                    overdue ? "border-red-500 text-red-400 font-bold" : "border-slate-800 text-white"
+                  className={`w-full bg-[#121214] border p-2 rounded-xl text-xs outline-none ${
+                    overdue ? "border-red-500 text-red-400 font-semibold" : "border-slate-800 text-white"
                   }`}
                   value={dueDate}
                   onChange={(e) => { 
@@ -313,12 +313,12 @@ export function CardDetailModal({
             )}
 
             <div>
-              <label className="text-[11px] font-bold text-slate-400 uppercase font-mono flex items-center gap-1.5 mb-1.5">
+              <label className="text-[11px] font-semibold text-slate-400 flex items-center gap-1.5 mb-1.5">
                 <AlignLeft size={14} className="text-blue-400"/> Descrição e Informações Adicionais
               </label>
               <textarea 
                 rows={4}
-                className="w-full bg-[#070a12] border border-slate-800 p-3 rounded-xl text-xs leading-relaxed text-slate-200 outline-none focus:border-blue-500 resize-none"
+                className="w-full bg-[#121214] border border-slate-800 p-3 rounded-xl text-xs leading-relaxed text-slate-200 outline-none focus:border-blue-500 resize-none"
                 placeholder="Insira detalhes..."
                 value={desc}
                 onChange={(e) => setDesc(e.target.value)}
@@ -327,15 +327,15 @@ export function CardDetailModal({
             </div>
 
             <div className="border-t border-slate-800/80 pt-4">
-              <label className="text-[11px] font-bold text-slate-400 uppercase font-mono flex items-center gap-1.5 mb-3">
+              <label className="text-[11px] font-semibold text-slate-400 flex items-center gap-1.5 mb-3">
                 <MessageSquare size={14} className="text-emerald-400"/> Observações / Histórico
               </label>
               
               <div className="space-y-2 mb-3 max-h-40 overflow-y-auto">
                 {(data?.comments ?? []).map((c) => (
-                  <div key={c.id} className="p-2.5 bg-[#070a12] border border-slate-800/80 rounded-xl text-xs">
-                    <div className="flex justify-between text-[10px] text-slate-500 mb-1">
-                      <span className="font-bold text-blue-400">{c.user}</span>
+                  <div key={c.id} className="p-2.5 bg-[#121214] border border-slate-800/80 rounded-xl text-xs">
+                    <div className="flex justify-between text-[11px] text-slate-500 mb-1">
+                      <span className="font-semibold text-blue-400">{c.user}</span>
                       <span>{new Date(c.createdAt).toLocaleTimeString('pt-BR')}</span>
                     </div>
                     <p className="text-slate-300">{c.text}</p>
@@ -345,7 +345,7 @@ export function CardDetailModal({
 
               <div className="flex gap-2">
                 <input 
-                  className="flex-1 bg-[#070a12] border border-slate-800 p-2 rounded-xl text-xs text-white outline-none focus:border-blue-500"
+                  className="flex-1 bg-[#121214] border border-slate-800 p-2 rounded-xl text-xs text-white outline-none focus:border-blue-500"
                   placeholder="Escrever uma observação..."
                   value={commentText}
                   onChange={(e) => setCommentText(e.target.value)}

@@ -27,17 +27,17 @@ export function DeleteTxModal({ tx, onClose, onDeleted }: DeleteTxModalProps) {
     }
   }
 
-  const btn = "w-full py-2.5 rounded-xl text-xs font-bold border transition cursor-pointer disabled:opacity-50";
+  const btn = "w-full py-2.5 rounded-xl text-xs font-semibold border transition cursor-pointer disabled:opacity-50";
 
   return (
-    <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4" onClick={onClose}>
-      <div className="w-full max-w-sm rounded-2xl border border-slate-800 bg-[#0a0f1d] p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/80 p-4" onClick={onClose}>
+      <div className="w-full max-w-sm rounded-lg border border-slate-800 bg-[#161618] p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start gap-3 mb-4">
           <div className="p-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400">
             <AlertTriangle size={18} />
           </div>
           <div className="min-w-0">
-            <h3 className="text-sm font-bold text-white">Excluir lançamento?</h3>
+            <h3 className="text-sm font-semibold text-white">Excluir lançamento?</h3>
             <p className="text-xs text-slate-400 mt-1 truncate">
               {tx.description} · {brl(tx.amount)}
             </p>

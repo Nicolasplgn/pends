@@ -11,10 +11,10 @@ export function Panel({
   title, icon, right, children, className = "",
 }: { title?: ReactNode; icon?: ReactNode; right?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-2xl border border-slate-800 bg-[#0a0f1d] ${className}`}>
+    <section className={`rounded-lg border border-slate-800 bg-[#161618] ${className}`}>
       {(title || right) && (
         <header className="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-800/80">
-          <h3 className="flex items-center gap-2 text-[11px] font-bold text-white uppercase tracking-wider font-mono">
+          <h3 className="flex items-center gap-2 text-sm font-medium text-slate-200">
             {icon}
             {title}
           </h3>
@@ -28,7 +28,7 @@ export function Panel({
 
 export function MethodIcon({ method, size = 11 }: { method: string; size?: number }) {
   if (method === "CREDIT_CARD") return <CreditCard size={size} className="text-amber-400" />;
-  if (method === "PIX") return <Zap size={size} className="text-cyan-400" />;
+  if (method === "PIX") return <Zap size={size} className="text-slate-300" />;
   if (method === "DEBIT") return <Wallet size={size} className="text-violet-400" />;
   if (method === "TRANSFER") return <ArrowLeftRight size={size} className="text-sky-400" />;
   if (method === "CASH") return <Banknote size={size} className="text-emerald-400" />;
@@ -40,7 +40,7 @@ export function Bar({ value, max, color, over }: { value: number; max: number; c
   return (
     <div className="w-full h-1.5 rounded-full bg-slate-900 overflow-hidden">
       <div
-        className={`h-full rounded-full transition-all duration-500 ${over ? "animate-pulse" : ""}`}
+        className={`h-full rounded-full transition-all duration-500 `}
         style={{ width: `${pct}%`, backgroundColor: over ? "#f43f5e" : color }}
       />
     </div>
@@ -76,7 +76,7 @@ export function TxRow({
           ? "border-blue-500/60 bg-blue-500/5"
           : overdue
             ? "border-rose-500/30 bg-rose-500/5 hover:border-rose-500/50"
-            : "border-transparent hover:border-slate-800 hover:bg-[#050811]"
+            : "border-transparent hover:border-slate-800 hover:bg-[#0e0e10]"
       }`}
     >
       {onSelect && (
@@ -108,7 +108,7 @@ export function TxRow({
         <p className={`text-[13px] font-semibold truncate cursor-pointer ${tx.paid && !income ? "text-slate-500 line-through" : "text-slate-100"}`}>
           {tx.description}
         </p>
-        <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 mt-0.5 text-[10px] font-mono text-slate-500">
+        <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 mt-0.5 text-[11px] text-slate-500">
           <span className="flex items-center gap-1">
             <MethodIcon method={tx.paymentMethod} /> {PAY_METHOD_LABEL[tx.paymentMethod] ?? tx.paymentMethod}
           </span>
@@ -137,12 +137,12 @@ export function TxRow({
       </div>
 
       <div className="text-right shrink-0">
-        <p className={`text-[13px] font-bold font-mono ${income ? "text-emerald-400" : tx.paid ? "text-slate-500" : "text-slate-100"}`}>
+        <p className={`text-[13px] font-semibold ${income ? "text-emerald-400" : tx.paid ? "text-slate-500" : "text-slate-100"}`}>
           {income ? "+" : "−"} {brl(tx.amount)}
         </p>
         <p
-          className={`text-[10px] font-mono ${
-            tx.paid ? "text-emerald-600" : overdue ? "text-rose-400 font-bold" : soon ? "text-amber-400" : "text-slate-500"
+          className={`text-[11px] ${
+            tx.paid ? "text-emerald-600" : overdue ? "text-rose-400 font-semibold" : soon ? "text-amber-400" : "text-slate-500"
           }`}
         >
           {income
@@ -195,5 +195,5 @@ export function IconBtn({
 }
 
 export function EmptyState({ children }: { children: ReactNode }) {
-  return <div className="py-10 text-center text-xs text-slate-500 font-mono">{children}</div>;
+  return <div className="py-10 text-center text-xs text-slate-500 ">{children}</div>;
 }

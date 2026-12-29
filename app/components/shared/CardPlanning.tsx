@@ -15,8 +15,8 @@ interface Props {
   onChanged: () => void;
 }
 
-const label = "text-[11px] font-bold text-slate-400 uppercase font-mono block mb-1";
-const input = "w-full bg-[#070a12] border border-slate-800 p-2 rounded-xl text-xs text-white outline-none focus:border-blue-500";
+const label = "text-[11px] font-semibold text-slate-400 block mb-1";
+const input = "w-full bg-[#121214] border border-slate-800 p-2 rounded-xl text-xs text-white outline-none focus:border-blue-500";
 
 export function fmtMinutes(m: number) {
   if (!m) return "0 min";
@@ -113,9 +113,9 @@ export function CardPlanning({ card, projects, columns, onChanged }: Props) {
       </div>
 
       {/* HORAS */}
-      <div className="rounded-xl border border-slate-800 bg-[#070a12] p-3 space-y-2.5">
+      <div className="rounded-xl border border-slate-800 bg-[#121214] p-3 space-y-2.5">
         <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 text-[11px] font-bold text-slate-400 uppercase font-mono">
+          <label className="flex items-center gap-2 text-[11px] font-semibold text-slate-400 ">
             Estimativa
             <input
               inputMode="decimal"
@@ -126,36 +126,36 @@ export function CardPlanning({ card, projects, columns, onChanged }: Props) {
                 onChanged();
               }}
               placeholder="0"
-              className="w-14 bg-[#050811] border border-slate-800 rounded-lg px-2 py-1 text-xs text-white text-right outline-none focus:border-blue-500 normal-case font-normal"
+              className="w-14 bg-[#0e0e10] border border-slate-800 rounded-lg px-2 py-1 text-xs text-white text-right outline-none focus:border-blue-500 normal-case font-normal"
             />
             h
           </label>
-          <span className={`text-[11px] font-mono ${over ? "text-rose-400 font-bold" : "text-slate-300"}`}>
+          <span className={`text-[11px] ${over ? "text-rose-400 font-semibold" : "text-slate-300"}`}>
             gasto: {fmtMinutes(totalSpent)}{est ? ` de ${String(est).replace(".", ",")} h` : ""}
           </span>
         </div>
         {est > 0 && (
           <div className="h-1.5 rounded-full bg-slate-900 overflow-hidden">
-            <div className={`h-full rounded-full ${over ? "bg-rose-500" : "bg-cyan-500"}`} style={{ width: `${Math.min((totalSpent / 60 / est) * 100, 100)}%` }} />
+            <div className={`h-full rounded-full ${over ? "bg-rose-500" : "bg-slate-500"}`} style={{ width: `${Math.min((totalSpent / 60 / est) * 100, 100)}%` }} />
           </div>
         )}
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => void timer()}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
-              timerAt ? "bg-rose-500/20 text-rose-300 border border-rose-500/40 animate-pulse" : "bg-cyan-600 text-white hover:bg-cyan-500"
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+              timerAt ? "bg-rose-500/20 text-rose-300 border border-rose-500/40 animate-pulse" : "bg-slate-600 text-white hover:bg-slate-500"
             }`}
           >
             {timerAt ? <><Square size={12} /> Parar ({fmtMinutes(running)})</> : <><Timer size={13} /> Iniciar cronômetro</>}
           </button>
           {[15, 30, 60].map((m) => (
-            <button key={m} type="button" onClick={() => void add(m)} className="px-2 py-1.5 rounded-lg border border-slate-700 text-[11px] font-mono text-slate-300 hover:text-white cursor-pointer">
+            <button key={m} type="button" onClick={() => void add(m)} className="px-2 py-1.5 rounded-lg border border-slate-700 text-[11px] text-slate-300 hover:text-white cursor-pointer">
               +{m === 60 ? "1 h" : `${m} min`}
             </button>
           ))}
           {spent > 0 && (
-            <button type="button" onClick={() => void add(-15)} className="px-2 py-1.5 rounded-lg text-[11px] font-mono text-slate-500 hover:text-white cursor-pointer">
+            <button type="button" onClick={() => void add(-15)} className="px-2 py-1.5 rounded-lg text-[11px] text-slate-500 hover:text-white cursor-pointer">
               −15 min
             </button>
           )}
@@ -164,7 +164,7 @@ export function CardPlanning({ card, projects, columns, onChanged }: Props) {
 
       {/* CHECKLIST */}
       <div>
-        <label className="text-[11px] font-bold text-slate-400 uppercase font-mono flex items-center gap-1.5 mb-1.5">
+        <label className="text-[11px] font-semibold text-slate-400 flex items-center gap-1.5 mb-1.5">
           <ListChecks size={14} className="text-violet-400" /> Checklist {items.length > 0 && <span className="text-slate-500">{done}/{items.length}</span>}
         </label>
         {items.length > 0 && (
@@ -174,7 +174,7 @@ export function CardPlanning({ card, projects, columns, onChanged }: Props) {
         )}
         <div className="space-y-1">
           {items.map((i) => (
-            <div key={i.id} className="group flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-[#070a12]">
+            <div key={i.id} className="group flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-[#121214]">
               <input
                 type="checkbox"
                 checked={i.done}

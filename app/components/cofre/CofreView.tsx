@@ -16,6 +16,8 @@ import { CredencialModal } from "./CredencialModal";
 import { ImportarGoogleModal } from "./ImportarGoogleModal";
 import { ReauthModal } from "./ReauthModal";
 
+const POR_PAGINA = 10;
+
 type CofreData = Awaited<ReturnType<typeof getCofre>>;
 export type CofreItem = CofreData["credenciais"][number];
 type LogItem = Awaited<ReturnType<typeof historicoCredencialCofre>>[number];
@@ -37,6 +39,7 @@ export function CofreView({ modules }: { modules: Module[] }) {
   const [data, setData] = useState<CofreData | null>(null);
   const [texto, setTexto] = useState("");
   const [projeto, setProjeto] = useState("");
+  const [pagina, setPagina] = useState(1);
   const [agora, setAgora] = useState(() => Date.now());
   const [reauthAte, setReauthAte] = useState<number | null>(null);
   const [revelada, setRevelada] = useState<{ id: string; senha: string; notas: string | null; ate: number } | null>(null);
@@ -114,22 +117,23 @@ export function CofreView({ modules }: { modules: Module[] }) {
   }
 
   const lista = data?.credenciais ?? [];
+  const paginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
+  const atual = Math.min(pagina, paginas);
+  const daPagina = lista.slice((atual - 1) * POR_PAGINA, atual * POR_PAGINA);
+  const irPara = (n: number) => { setRevelada(null); setPagina(n); };
   const projetos = useMemo(() => data?.projetos ?? [], [data]);
 
   return (
-    <div className="flex-1 overflow-y-auto p-3 sm:p-6 lg:p-8 space-y-4 bg-[#050811] text-slate-200">
+    <div className="flex-1 overflow-y-auto px-4 sm:px-8 py-5 sm:py-10 space-y-4">
       {toast && (
-        <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-70 px-4 py-2.5 rounded-xl bg-[#0b101f] border border-slate-700 text-xs text-slate-100 shadow-2xl">{toast}</div>
+        <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-70 px-4 py-2.5 rounded-xl bg-[#161618] border border-slate-700 text-xs text-slate-100 shadow-xl">{toast}</div>
       )}
 
       {/* CABEÇALHO */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="grid place-items-center w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400"><KeyRound size={18} /></span>
-          <div>
-            <h2 className="text-xl font-black text-white tracking-tight">Cofre</h2>
-            <p className="text-[11px] text-slate-500 font-mono">{lista.length} acesso(s) · senhas cifradas (AES-256-GCM)</p>
-          </div>
+        <div>
+          <h1 className="text-2xl font-semibold text-white">Cofre</h1>
+          <p className="text-sm text-slate-500">{lista.length} acesso(s), senhas cifradas</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {liberado ? (
@@ -154,7 +158,7 @@ export function CofreView({ modules }: { modules: Module[] }) {
           <button type="button" onClick={() => setImportOpen(true)} className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-700 text-slate-300 text-xs font-semibold hover:text-white cursor-pointer">
             <FileUp size={14} /> Importar do Google
           </button>
-          <button type="button" onClick={() => { setEditando(null); setFormOpen(true); }} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold hover:bg-emerald-400 cursor-pointer">
+          <button type="button" onClick={() => { setEditando(null); setFormOpen(true); }} className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 text-slate-900 text-xs font-semibold hover:bg-white cursor-pointer">
             <Plus size={14} /> Novo acesso
           </button>
         </div>
@@ -164,9 +168,9 @@ export function CofreView({ modules }: { modules: Module[] }) {
       <div className="flex flex-col sm:flex-row gap-2">
         <div className="relative flex-1 max-w-md">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-          <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Buscar por título, site, usuário ou tag" className="w-full bg-[#0b101f] border border-slate-800 pl-8 pr-3 py-2 rounded-xl text-xs text-white placeholder:text-slate-500 outline-none focus:border-emerald-500" />
+          <input value={texto} onChange={(e) => { setTexto(e.target.value); setPagina(1); }} placeholder="Buscar por título, site, usuário ou tag" className="w-full bg-[#161618] border border-slate-800 pl-8 pr-3 py-2 rounded-xl text-xs text-white placeholder:text-slate-500 outline-none focus:border-emerald-500" />
         </div>
-        <select value={projeto} onChange={(e) => setProjeto(e.target.value)} className="bg-[#0b101f] border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-300 outline-none cursor-pointer" aria-label="Filtrar por projeto">
+        <select value={projeto} onChange={(e) => { setProjeto(e.target.value); setPagina(1); }} className="bg-[#161618] border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-300 outline-none cursor-pointer" aria-label="Filtrar por projeto">
           <option value="">Todos os projetos</option>
           {projetos.map((p) => <option key={p} value={p}>{p}</option>)}
           <option value="__sem">Sem projeto</option>
@@ -175,25 +179,25 @@ export function CofreView({ modules }: { modules: Module[] }) {
 
       {/* LISTA */}
       {!data ? (
-        <div className="space-y-2 animate-pulse">{[0, 1, 2].map((i) => <div key={i} className="h-14 rounded-2xl bg-slate-900/60" />)}</div>
+        <div className="space-y-2 animate-pulse">{[0, 1, 2].map((i) => <div key={i} className="h-14 rounded-lg bg-slate-900/60" />)}</div>
       ) : lista.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-slate-800 p-10 text-center">
+        <div className="rounded-xl border border-dashed border-slate-800 p-10 text-center">
           <KeyRound size={28} className="mx-auto text-slate-600 mb-3" />
           <p className="text-sm text-slate-300 font-semibold">{texto || projeto ? "Nada encontrado com esse filtro." : "O cofre está vazio."}</p>
           {!texto && !projeto && <p className="text-xs text-slate-500 mt-1">Cadastre um acesso ou importe as senhas do Google.</p>}
         </div>
       ) : (
-        <div className="rounded-3xl border border-slate-800 bg-[#0b101f] divide-y divide-slate-800/70 overflow-hidden">
-          {lista.map((c) => {
+        <div className="rounded-xl border border-slate-800 bg-[#161618] divide-y divide-slate-800/70 overflow-hidden">
+          {daPagina.map((c) => {
             const aberta = revelada?.id === c.id ? revelada : null;
             const h = host(c.url);
             return (
-              <div key={c.id} className="px-4 py-3 flex flex-col md:flex-row md:items-center gap-2 md:gap-4">
-                <div className="min-w-0 md:w-64 shrink-0">
+              <div key={c.id} className="px-4 py-3 flex flex-col xl:flex-row xl:items-center gap-2 xl:gap-4">
+                <div className="min-w-0 xl:w-64 shrink-0">
                   <p className="text-sm font-semibold text-white truncate">{c.titulo}</p>
                   <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
-                    {c.projeto && <span className="text-[10px] font-mono px-1.5 py-px rounded bg-violet-500/15 text-violet-300">{c.projeto}</span>}
-                    {c.tags.slice(0, 3).map((t) => <span key={t} className="text-[10px] font-mono px-1.5 py-px rounded bg-slate-800 text-slate-400">{t}</span>)}
+                    {c.projeto && <span className="text-[11px] px-1.5 py-px rounded bg-violet-500/15 text-violet-300">{c.projeto}</span>}
+                    {c.tags.slice(0, 3).map((t) => <span key={t} className="text-[11px] px-1.5 py-px rounded bg-slate-800 text-slate-400">{t}</span>)}
                   </div>
                 </div>
                 <div className="min-w-0 flex-1 grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-3 text-xs">
@@ -209,10 +213,10 @@ export function CofreView({ modules }: { modules: Module[] }) {
                     <a href={href(c.url!)} target="_blank" rel="noopener noreferrer" className="truncate text-blue-300 hover:underline inline-flex items-center gap-1">
                       {h} <ExternalLink size={10} />
                     </a>
-                  ) : <span className="text-slate-600">sem URL</span>}
-                  <span className={`font-mono truncate ${aberta ? "text-emerald-300 select-all" : "text-slate-500 tracking-widest"}`} title={aberta ? undefined : "Senha escondida"}>
+                  ) : <span className="text-slate-600 truncate">sem URL</span>}
+                  <span className={`font-mono truncate ${aberta ? "text-emerald-300 select-all" : "text-slate-500 "}`} title={aberta ? undefined : "Senha escondida"}>
                     {aberta ? aberta.senha : "••••••"}
-                    {aberta && <span className="ml-2 text-[10px] text-slate-500 tracking-normal">some em {mmss(aberta.ate - agora)}</span>}
+                    {aberta && <span className="ml-2 text-[11px] text-slate-500 tracking-normal">some em {mmss(aberta.ate - agora)}</span>}
                   </span>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
@@ -239,12 +243,23 @@ export function CofreView({ modules }: { modules: Module[] }) {
                   </button>
                 </div>
                 {aberta?.notas && (
-                  <p className="md:basis-full text-[11px] text-slate-300 whitespace-pre-wrap bg-[#050811] border border-slate-800 rounded-lg p-2">{aberta.notas}</p>
+                  <p className="xl:basis-full text-[11px] text-slate-300 whitespace-pre-wrap bg-[#0e0e10] border border-slate-800 rounded-lg p-2">{aberta.notas}</p>
                 )}
               </div>
             );
           })}
         </div>
+      )}
+
+      {lista.length > POR_PAGINA && (
+        <nav className="flex items-center justify-between gap-3 text-xs text-slate-500" aria-label="Páginas do cofre">
+          <span>{(atual - 1) * POR_PAGINA + 1}–{Math.min(atual * POR_PAGINA, lista.length)} de {lista.length}</span>
+          <span className="flex items-center gap-1">
+            <button type="button" onClick={() => irPara(atual - 1)} disabled={atual === 1} className="px-3 py-1.5 rounded-lg border border-slate-800 text-slate-300 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-default cursor-pointer">Anterior</button>
+            <span className="px-2">Página {atual} de {paginas}</span>
+            <button type="button" onClick={() => irPara(atual + 1)} disabled={atual === paginas} className="px-3 py-1.5 rounded-lg border border-slate-800 text-slate-300 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-default cursor-pointer">Próxima</button>
+          </span>
+        </nav>
       )}
 
       <CredencialModal
@@ -290,10 +305,10 @@ export function CofreView({ modules }: { modules: Module[] }) {
       />
 
       {historico && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm grid place-items-center p-4" onClick={() => setHistorico(null)}>
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md max-h-[80vh] overflow-y-auto rounded-2xl border border-slate-800 bg-[#0a0f1d] p-5">
+        <div className="fixed inset-0 z-50 bg-black/80 grid place-items-center p-4" onClick={() => setHistorico(null)}>
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-md max-h-[80vh] overflow-y-auto rounded-lg border border-slate-800 bg-[#161618] p-5">
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-bold text-white flex items-center gap-2"><History size={15} /> {historico.item.titulo}</h3>
+              <h3 className="text-sm font-semibold text-white flex items-center gap-2"><History size={15} /> {historico.item.titulo}</h3>
               <button type="button" onClick={() => setHistorico(null)} className="text-slate-400 hover:text-white cursor-pointer" aria-label="Fechar"><X size={16} /></button>
             </div>
             {!historico.logs ? (
@@ -305,7 +320,7 @@ export function CofreView({ modules }: { modules: Module[] }) {
                 {historico.logs.map((l, i) => (
                   <li key={i} className="flex items-center justify-between gap-2 border-b border-slate-800/60 pb-1.5">
                     <span className="text-slate-200">{ACAO[l.acao] ?? l.acao}</span>
-                    <span className="flex items-center gap-2 text-slate-500 font-mono">
+                    <span className="flex items-center gap-2 text-slate-500 ">
                       <span className={`px-1.5 rounded ${l.origem === "mcp" ? "bg-violet-500/15 text-violet-300" : "bg-slate-800 text-slate-400"}`}>{l.origem === "mcp" ? "Claude" : "app"}</span>
                       {new Date(l.quando).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}
                     </span>

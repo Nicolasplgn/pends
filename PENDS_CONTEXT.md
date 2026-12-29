@@ -3,7 +3,7 @@
 Você vai me ajudar no **Pends**, meu app pessoal de produtividade e finanças (uso individual, usuário "Nicolas"). Leia este contexto antes de responder e siga os padrões descritos.
 
 ## O que é
-Um "sistema operacional pessoal": tarefas em Kanban organizadas por **Módulos de Vida** (ex.: Faculdade, Trabalho, Casa), uma **visão Neural** (mapa orbital/grid dos módulos com progresso), **Analytics** (dashboard + relatório executivo com exportação CSV) e um **Hub Financeiro/CFO** (lançamentos, parcelamentos de cartão, contas recorrentes e projeção de faturas).
+Um "sistema operacional pessoal": tarefas em Kanban organizadas por **Módulos de Vida** (ex.: Faculdade, Trabalho, Casa), **Analytics** (dashboard + relatório executivo com exportação CSV) e um **Hub Financeiro/CFO** (lançamentos, parcelamentos de cartão, contas recorrentes e projeção de faturas).
 
 ## Stack
 - **Next.js 16** (App Router) + **React 19** + **TypeScript**
@@ -13,13 +13,12 @@ Um "sistema operacional pessoal": tarefas em Kanban organizadas por **Módulos d
 - Idioma da interface e dos comentários: **português (BR)**
 
 ## Arquitetura
-- `app/page.tsx` — componente cliente único (`PendsApp`) que controla auth, aba ativa (`"neural" | "dashboard" | "kanban" | "finances"`), mês/ano selecionado, filtro de módulo e modais. Carrega tudo via `loadAll()` com `Promise.all` e recarrega após cada mutação.
+- `app/page.tsx` — componente cliente único (`PendsApp`) que controla auth, aba ativa (`"today" | "dashboard" | "kanban" | "finances" | "cofre"`), mês/ano selecionado, filtro de módulo e modais. Carrega tudo via `loadAll()` com `Promise.all` e recarrega após cada mutação.
 - `app/actions.ts` — **todas** as Server Actions (`"use server"`), divididas em seções numeradas: 0 Auth, 1 Módulos, Colunas, Board/Dashboard, Cards, Comentários, Rotinas recorrentes, 7 Finanças, 8 Reordenação de colunas. Toda mutação termina com `revalidatePath("/")`.
 - `app/types/index.ts` + `app/types/finance.ts` — tipos derivados das actions (`Awaited<ReturnType<typeof ...>>`) e helpers (`isCardOverdue`, `getTaskOverallStatus`, `MONTH_NAMES`).
 - `app/components/`
   - `auth/LoginScreen` · `layout/Sidebar`
   - `pipeline/` — `KanbanBoard`, `KanbanColumn`, `KanbanCard`, `KanbanTableView`
-  - `neural/` — `NeuralView`, `NeuralOrbit`, `NeuralGrid`, `NeuralBottomSheet` (mobile)
   - `analytics/` — `AnalyticsDash`, `ExecutiveReportModal`
   - `finances/` — `FinancesHub` (KPIs, alertas, abas), `FinanceOverview` (agenda, orçamento por módulo, cartão, projeção), `FinanceLedger` (filtros + seleção em massa), `FinanceRecurring` (contas fixas), `FinanceInstallments`, `ui.tsx`, `format.ts`, `modals/` (`TransactionModal`, `DeleteTxModal`, `RecurringModal`)
   - `shared/` — `CardDetailModal`, `CreateCardModal`, `ModuleModal`, `ColumnModal`, `ConfirmModal`, `DateNavigator`
