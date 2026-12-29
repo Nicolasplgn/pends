@@ -5,7 +5,7 @@
 
 import { unstable_cache } from "next/cache";
 import { getVercelOidcToken } from "@vercel/oidc";
-import type { EuLinkedin, EuResultado, EuResumo } from "../app/types/eu";
+import type { EuEntrega, EuLinkedin, EuResultado, EuResumo, EuSite, EuSites } from "../app/types/eu";
 
 const EU_URL = "https://eu-mcp.vercel.app/api/resumo";
 const TIMEOUT_MS = 5000;
@@ -45,6 +45,30 @@ function normalizarLinkedin(raw: unknown): EuLinkedin | null {
   };
 }
 
+function normalizarSites(raw: unknown): EuSites | null {
+  if (!raw || typeof raw !== "object") return null;
+  const s = raw as Partial<EuSites>;
+  return {
+    verificado_em: typeof s.verificado_em === "string" ? s.verificado_em : "",
+    sem_internet: s.sem_internet === true,
+    sites: (Array.isArray(s.sites) ? s.sites : []).filter((x): x is EuSite => !!x && typeof x.nome === "string"),
+  };
+}
+
+function normalizarEntregas(raw: unknown): EuEntrega[] {
+  if (!Array.isArray(raw)) return [];
+  return (raw as Partial<EuEntrega>[])
+    .filter((e) => !!e && typeof e.id === "string" && typeof e.quando === "string")
+    .map((e) => ({
+      id: e.id!,
+      quando: e.quando!,
+      ficha: typeof e.ficha === "string" ? e.ficha : null,
+      nota: typeof e.nota === "string" ? e.nota : null,
+      arquivos: typeof e.arquivos === "number" ? e.arquivos : 0,
+      a_conferir: Array.isArray(e.a_conferir) ? e.a_conferir.filter((a) => typeof a === "string") : [],
+    }));
+}
+
 /** Confere o mínimo do formato para a tela não quebrar com uma resposta inesperada. */
 function normalizar(raw: unknown): EuResumo {
   const r = (raw ?? {}) as Partial<EuResumo>;
@@ -59,6 +83,8 @@ function normalizar(raw: unknown): EuResumo {
     github: r.github ?? null,
     claude_code: r.claude_code ?? null,
     linkedin: normalizarLinkedin(r.linkedin),
+    sites: normalizarSites(r.sites),
+    entregas: normalizarEntregas(r.entregas),
   };
 }
 
@@ -76,7 +102,7 @@ const buscarResumo = unstable_cache(
     ultimoSucesso = buscadoEm;
     return { dados, buscadoEm };
   },
-  ["eu-resumo-v1"],
+  ["eu-resumo-v2"],
   { revalidate: 300 } // cache de 5 minutos
 );
 

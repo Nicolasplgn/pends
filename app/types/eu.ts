@@ -46,6 +46,35 @@ export interface EuResumo {
   github: { login: string; repos: number; prs_abertos: { repo: string; numero: number; titulo: string; url: string }[] } | null;
   claude_code: { skills: number; agentes: number; conectores: string[] } | null;
   linkedin: EuLinkedin | null;
+  sites: EuSites | null;
+  entregas: EuEntrega[];
+}
+
+export interface EuSite {
+  nome: string;
+  url: string;
+  no_ar: boolean;
+  status?: number;
+  ms: number;
+  erro?: string;
+  certificado_dias?: number;
+}
+
+export interface EuSites {
+  verificado_em: string;
+  sem_internet: boolean;
+  sites: EuSite[];
+}
+
+/** Entrega ao Sirlovani (até 10, da mais nova para a mais antiga). */
+export interface EuEntrega {
+  id: string;
+  quando: string;
+  ficha: string | null;
+  nota: string | null;
+  arquivos: number;
+  /** Arquivos que mudaram depois da entrega (pode ter sido de propósito). */
+  a_conferir: string[];
 }
 
 export interface EuLinkedinExperiencia {
