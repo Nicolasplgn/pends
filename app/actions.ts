@@ -69,10 +69,17 @@ export async function createModule(title: string, color: string) {
 
 export async function updateModule(id: string, title: string, color: string) {
   await requireAuth();
-  await prisma.module.update({
-    where: { id },
-    data: { title, color: color.toUpperCase() }
-  });
+  const before = await prisma.module.findUnique({ where: { id }, select: { title: true } });
+  await prisma.$transaction([
+    prisma.module.update({ where: { id }, data: { title, color: color.toUpperCase() } }),
+    ...(before && before.title !== title
+      ? [prisma.cardArchive.updateMany({ where: { moduleTitle: before.title }, data: { moduleTitle: title } })]
+      : []),
+    // Lançamentos guardam o nome do módulo como categoria: renomear leva junto
+    ...(before && before.title !== title
+      ? [prisma.transaction.updateMany({ where: { category: before.title }, data: { category: title } })]
+      : []),
+  ]);
   revalidatePath("/");
 }
 
@@ -163,7 +170,7 @@ export async function getBoardData() {
             create: [
               { title: "📥 Solicitação", order: 0, isDone: false },
               { title: "⚙️ Preparação", order: 1, isDone: false },
-              { title: "✅ Conclusão", order: 2, isDone: true },
+              { title: "Conclusão", order: 2, isDone: true },
             ]
           }
         },
@@ -763,8 +770,8 @@ export async function buildStatusReport(
         .split("\n")
         .map((l) => l.replace(/^[-•\s]+/, "").trim())
         .find((l) => l && !/^fase \d/i.test(l));
-      if (first) line += `\n   ↳ ${first.length > 140 ? `${first.slice(0, 137)}…` : first}`;
-      for (const i of list.filter((x) => !x.done).slice(0, 6)) line += `\n   ☐ ${i.text}`;
+      if (first) line += `\n   ${first.length > 140 ? `${first.slice(0, 137)}…` : first}`;
+      for (const i of list.filter((x) => !x.done).slice(0, 6)) line += `\n   - falta: ${i.text}`;
     }
     return line;
   };
@@ -775,25 +782,25 @@ export async function buildStatusReport(
   for (const c of cards) {
     const kind = stageKind(c.column);
     if (kind === "DONE" || c.completed) {
-      if ((c.completedAt ?? c.updatedAt) >= since) push("✅ Entregue", label(c));
+      if ((c.completedAt ?? c.updatedAt) >= since) push("Entregue", label(c));
       continue;
     }
-    if (kind === "BACKLOG") { push("🧊 No radar (sem prioridade)", label(c)); continue; }
-    if (!byPerson && c.assignee && kind !== "WAITING") { push(`👤 Com ${c.assignee}`, label(c)); continue; }
+    if (kind === "BACKLOG") { push("No radar (sem prioridade)", label(c)); continue; }
+    if (!byPerson && c.assignee && kind !== "WAITING") { push(`Com ${c.assignee}`, label(c)); continue; }
     const key = {
-      SEND: "📤 Pronto, falta enviar",
-      TEST: "🧪 Em teste",
-      DOING: "🔧 Em andamento",
-      WAITING: "⏳ Aguardando resposta",
-      TODO: "📋 A fazer",
+      SEND: "Pronto, falta enviar",
+      TEST: "Em teste",
+      DOING: "Em andamento",
+      WAITING: "Aguardando resposta",
+      TODO: "A fazer",
     }[kind];
     push(key, label(c));
   }
-  for (const a of archived) push("✅ Entregue", `- ${!projectId && a.projectTitle ? `[${a.projectTitle}] ` : ""}${a.title}`);
+  for (const a of archived) push("Entregue", `- ${!projectId && a.projectTitle ? `[${a.projectTitle}] ` : ""}${a.title}`);
 
-  const order = ["✅ Entregue", "📤 Pronto, falta enviar", "🧪 Em teste", "🔧 Em andamento"];
-  const people = Object.keys(groups).filter((k) => k.startsWith("👤")).sort();
-  const tail = ["⏳ Aguardando resposta", "📋 A fazer", "🧊 No radar (sem prioridade)"];
+  const order = ["Entregue", "Pronto, falta enviar", "Em teste", "Em andamento"];
+  const people = Object.keys(groups).filter((k) => k.startsWith("Com ")).sort();
+  const tail = ["Aguardando resposta", "A fazer", "No radar (sem prioridade)"];
   const sections = [...order, ...people, ...tail].filter((k) => groups[k]?.length);
 
   const today = new Date().toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });

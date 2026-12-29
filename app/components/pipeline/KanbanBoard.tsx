@@ -81,16 +81,16 @@ export function KanbanBoard({
   // Lembra a densidade escolhida entre sessões (o board só monta no cliente, após login)
   const [viewDensity, setViewDensity] = useState<"compact" | "detailed" | "table">(() => {
     try {
-      const saved = typeof window !== "undefined" ? localStorage.getItem("pends:kanbanDensity") : null;
+      const saved = typeof window !== "undefined" ? localStorage.getItem("pends:tarefasVista") : null;
       if (saved === "compact" || saved === "detailed" || saved === "table") return saved;
     } catch {}
-    return "compact";
+    return "table";
   });
   const searchRef = useRef<HTMLInputElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    try { localStorage.setItem("pends:kanbanDensity", viewDensity); } catch {}
+    try { localStorage.setItem("pends:tarefasVista", viewDensity); } catch {}
   }, [viewDensity]);
 
   // MODAIS
@@ -473,9 +473,9 @@ export function KanbanBoard({
 
   return (
     <ClickupLinksContext.Provider value={clickupLinks}>
-    <div className="flex-1 flex flex-col overflow-hidden bg-[#050811]">
+    <div className="flex-1 flex flex-col overflow-hidden bg-[#0e0e10]">
       {boardError && (
-        <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-70 px-4 py-2.5 rounded-xl bg-rose-950 border border-rose-500/50 text-xs text-rose-200 shadow-2xl">
+        <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-70 px-4 py-2.5 rounded-xl bg-rose-950 border border-rose-500/50 text-xs text-rose-200 shadow-xl">
           {boardError}
         </div>
       )}
@@ -499,15 +499,15 @@ export function KanbanBoard({
       <WeekPlanModal isOpen={weekOpen} onClose={() => setWeekOpen(false)} columns={columns} onCardClick={onCardClick} />
       {clickupOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm sm:p-4"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 sm:p-4"
           onClick={() => setClickupOpen(false)}
         >
-          <div className="w-full sm:max-w-xl max-h-[85vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+          <div className="w-full sm:max-w-xl max-h-[85vh] overflow-y-auto rounded-t-3xl sm:rounded-lg" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-end mb-2">
               <button
                 type="button"
                 onClick={() => setClickupOpen(false)}
-                className="text-[11px] font-mono text-slate-400 hover:text-white cursor-pointer px-2"
+                className="text-[11px] text-slate-400 hover:text-white cursor-pointer px-2"
               >
                 fechar ✕
               </button>
@@ -550,9 +550,9 @@ export function KanbanBoard({
 
       {shortcutsOpen && (
         <div className="fixed inset-0 z-50 bg-black/70 grid place-items-center p-4" onClick={() => setShortcutsOpen(false)}>
-          <div className="w-full max-w-sm rounded-2xl border border-slate-700 bg-[#0b101f] p-5" onClick={(e) => e.stopPropagation()}>
+          <div className="w-full max-w-sm rounded-lg border border-slate-700 bg-[#161618] p-5" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-3">
-              <h3 className="text-sm font-bold text-white">Atalhos do Pipeline</h3>
+              <h3 className="text-sm font-semibold text-white">Atalhos do Pipeline</h3>
               <button type="button" onClick={() => setShortcutsOpen(false)} className="text-slate-400 hover:text-white cursor-pointer" aria-label="Fechar"><X size={16} /></button>
             </div>
             <ul className="space-y-2 text-xs text-slate-300">
@@ -576,7 +576,7 @@ export function KanbanBoard({
       )}
 
       {/* BARRA ÚNICA: busca · módulos · foco · filtros · visão · ⋯ */}
-      <div className="bg-[#0b101d] border-b border-slate-800/80 px-3 sm:px-6 py-2 flex items-center gap-2 shrink-0">
+      <div className="bg-[#161618] border-b border-slate-800/80 px-3 sm:px-6 py-2 flex items-center gap-2 shrink-0">
        <div className="flex-1 min-w-0 flex items-center gap-2 overflow-x-auto [scrollbar-width:none]">
         <div className="relative w-36 sm:w-48 shrink-0">
           <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500" />
@@ -587,7 +587,7 @@ export function KanbanBoard({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Escape") { setSearchQuery(""); (e.target as HTMLInputElement).blur(); } }}
-            className="w-full bg-[#070a12] border border-slate-800 pl-8 pr-7 py-1.5 rounded-lg text-xs text-white placeholder:text-slate-500 outline-none focus:border-blue-500"
+            className="w-full bg-[#121214] border border-slate-800 pl-8 pr-7 py-1.5 rounded-lg text-xs text-white placeholder:text-slate-500 outline-none focus:border-blue-500"
           />
           {searchQuery && (
             <button type="button" onClick={() => setSearchQuery("")} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white cursor-pointer" aria-label="Limpar busca">
@@ -599,7 +599,7 @@ export function KanbanBoard({
         <div className="h-5 w-px bg-slate-800 shrink-0" />
 
         <button type="button" onClick={() => setActiveModuleFilter("all")} className={chip(activeModuleFilter === "all")}>
-          Todos <span className="font-mono text-[10px] text-slate-500">{totalCardCount}</span>
+          Todos <span className="text-[11px] text-slate-500">{totalCardCount}</span>
         </button>
         {modules.map((m) => (
           <button
@@ -611,21 +611,21 @@ export function KanbanBoard({
           >
             <span className="w-2 h-2 rounded-full" style={{ backgroundColor: m.color }} />
             {m.title}
-            <span className="font-mono text-[10px] text-slate-500">{getCardCountByModule(m.id)}</span>
+            <span className="text-[11px] text-slate-500">{getCardCountByModule(m.id)}</span>
           </button>
         ))}
 
         <div className="h-5 w-px bg-slate-800 shrink-0" />
 
         <button type="button" onClick={() => setFocusFilter((f) => (f === "urgent" ? "all" : "urgent"))} className={chip(focusFilter === "urgent")}>
-          <Flame size={12} className="text-amber-400" /> Urgentes <span className="font-mono text-[10px] text-slate-500">{totalUrgent}</span>
+          <Flame size={12} className="text-amber-400" /> Urgentes <span className="text-[11px] text-slate-500">{totalUrgent}</span>
         </button>
         <button type="button" onClick={() => setFocusFilter((f) => (f === "overdue" ? "all" : "overdue"))} className={chip(focusFilter === "overdue")}>
-          <Clock size={12} className="text-red-400" /> Vencidas <span className="font-mono text-[10px] text-slate-500">{totalOverdue}</span>
+          <Clock size={12} className="text-red-400" /> Vencidas <span className="text-[11px] text-slate-500">{totalOverdue}</span>
         </button>
         {totalIcebox > 0 && (
           <button type="button" onClick={() => setFocusFilter((f) => (f === "icebox" ? "all" : "icebox"))} className={chip(focusFilter === "icebox")}>
-            <Snowflake size={12} className="text-cyan-400" /> Gelo <span className="font-mono text-[10px] text-slate-500">{totalIcebox}</span>
+            <Snowflake size={12} className="text-slate-300" /> Gelo <span className="text-[11px] text-slate-500">{totalIcebox}</span>
           </button>
         )}
 
@@ -639,16 +639,16 @@ export function KanbanBoard({
           trigger={
             <span className={chip(extraFilters > 0)}>
               <SlidersHorizontal size={12} /> Filtros
-              {extraFilters > 0 && <span className="px-1.5 rounded-full bg-violet-500/30 text-violet-200 text-[10px] font-mono">{extraFilters}</span>}
+              {extraFilters > 0 && <span className="px-1.5 rounded-full bg-violet-500/30 text-violet-200 text-[11px] ">{extraFilters}</span>}
             </span>
           }
         />
 
-          <div className="flex items-center bg-[#070a12] border border-slate-800 p-0.5 rounded-lg">
+          <div className="flex items-center bg-[#121214] border border-slate-800 p-0.5 rounded-lg">
             {([
-              ["compact", <Rows3 key="c" size={14} />, "Compacto"],
-              ["detailed", <LayoutGrid key="d" size={14} />, "Detalhado"],
               ["table", <Table key="t" size={14} />, "Lista"],
+              ["compact", <Rows3 key="c" size={14} />, "Quadro"],
+              ["detailed", <LayoutGrid key="d" size={14} />, "Quadro detalhado"],
             ] as const).map(([v, icon, label]) => (
               <button
                 key={v}
@@ -667,7 +667,7 @@ export function KanbanBoard({
             title="Mais"
             items={moreItems}
             trigger={
-              <span className="grid place-items-center w-8 h-8 rounded-lg border border-slate-800 bg-[#070a12] text-slate-400 hover:text-white hover:border-slate-600">
+              <span className="grid place-items-center w-8 h-8 rounded-lg border border-slate-800 bg-[#121214] text-slate-400 hover:text-white hover:border-slate-600">
                 <MoreHorizontal size={16} />
               </span>
             }
@@ -701,11 +701,11 @@ export function KanbanBoard({
               data-tab-id={col.id}
               onClick={() => goToColumn(col.id)}
               className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs border cursor-pointer ${
-                currentMobileCol === col.id ? "bg-blue-600 text-white border-blue-500" : "bg-[#0b101d] text-slate-400 border-slate-800"
+                currentMobileCol === col.id ? "bg-blue-600 text-white border-blue-500" : "bg-[#161618] text-slate-400 border-slate-800"
               }`}
             >
               {col.title}
-              <span className={`font-mono text-[10px] ${currentMobileCol === col.id ? "text-blue-100" : "text-slate-500"}`}>{cards.length}</span>
+              <span className={`text-[11px] ${currentMobileCol === col.id ? "text-blue-100" : "text-slate-500"}`}>{cards.length}</span>
             </button>
           ))}
         </div>
@@ -715,10 +715,8 @@ export function KanbanBoard({
         <KanbanTableView
           columns={columns}
           filteredCards={allFilteredCards}
-          modules={modules}
           onCardClick={onCardClick}
           onToggleComplete={(cardId: string) => { void onToggleComplete(cardId); }}
-          onChangeModule={(cardId: string, modId: string) => { void onQuickChangeModule(cardId, modId); }}
         />
       ) : (
         <div
@@ -759,7 +757,7 @@ export function KanbanBoard({
             <button
               type="button"
               onClick={() => { setEditingColumn(null); setIsColumnModalOpen(true); }}
-              className="hidden sm:flex w-11 shrink-0 self-stretch max-h-80 rounded-2xl border border-dashed border-slate-800 hover:border-blue-500/50 items-center justify-center text-slate-600 hover:text-blue-400 cursor-pointer"
+              className="hidden sm:flex w-11 shrink-0 self-stretch max-h-80 rounded-lg border border-dashed border-slate-800 hover:border-blue-500/50 items-center justify-center text-slate-600 hover:text-blue-400 cursor-pointer"
               title="Nova etapa"
               aria-label="Nova etapa"
             >
@@ -768,7 +766,7 @@ export function KanbanBoard({
 
             <DragOverlay>
               {activeDraggingCard ? (
-                <div className="w-72 bg-[#151d30] px-3 py-2.5 rounded-xl border-2 border-blue-500 shadow-2xl rotate-2 cursor-grabbing pointer-events-none">
+                <div className="w-72 bg-[#1c1c1f] px-3 py-2.5 rounded-xl border-2 border-blue-500 shadow-xl rotate-2 cursor-grabbing pointer-events-none">
                   <p className="text-[13px] font-medium text-white line-clamp-2">{activeDraggingCard.title}</p>
                 </div>
               ) : null}

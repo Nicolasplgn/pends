@@ -35,14 +35,14 @@ export function RoutinesModal({ isOpen, onClose, modules, onChanged }: Props) {
     r.frequency === "WEEKLY" ? `Toda ${WEEKDAYS[r.weekday ?? 1].toLowerCase()}` : `Todo dia ${r.dueDay ?? 1}`;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 sm:p-4" onClick={onClose}>
       <div
-        className="w-full sm:max-w-lg max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-slate-800 bg-[#0a0f1d] shadow-2xl"
+        className="w-full sm:max-w-lg max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-lg border border-slate-800 bg-[#161618] shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800 sticky top-0 bg-[#0a0f1d]">
-          <h2 className="flex items-center gap-2 text-sm font-bold text-white uppercase tracking-wider font-mono">
-            <Repeat size={15} className="text-cyan-400" /> Rotinas
+        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800 sticky top-0 bg-[#161618]">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-white ">
+            <Repeat size={15} className="text-slate-300" /> Rotinas
           </h2>
           <button onClick={onClose} className="text-slate-400 hover:text-white cursor-pointer" aria-label="Fechar">
             <X size={18} />
@@ -50,7 +50,7 @@ export function RoutinesModal({ isOpen, onClose, modules, onChanged }: Props) {
         </div>
 
         <div className="p-5 space-y-3">
-          <p className="text-[11px] text-slate-500 font-mono">
+          <p className="text-[11px] text-slate-500 ">
             Tarefas que se repetem viram um card sozinhas, uma vez por semana ou por mês, na primeira etapa do pipeline.
           </p>
 
@@ -69,7 +69,7 @@ export function RoutinesModal({ isOpen, onClose, modules, onChanged }: Props) {
             <button
               type="button"
               onClick={() => setEditing("new")}
-              className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-xl border-2 border-dashed border-slate-700 hover:border-cyan-500/60 text-slate-400 hover:text-cyan-300 text-xs font-bold font-mono cursor-pointer"
+              className="w-full flex items-center justify-center gap-1.5 py-2.5 rounded-xl border-2 border-dashed border-slate-700 hover:border-slate-500/60 text-slate-400 hover:text-slate-300 text-xs font-semibold cursor-pointer"
             >
               <Plus size={14} /> Nova rotina
             </button>
@@ -77,11 +77,11 @@ export function RoutinesModal({ isOpen, onClose, modules, onChanged }: Props) {
 
           <div className="space-y-1">
             {routines.map((r) => (
-              <div key={r.id} className={`group flex items-center gap-3 px-3 py-2.5 rounded-xl border border-slate-800 bg-[#050811] ${r.active ? "" : "opacity-45"}`}>
+              <div key={r.id} className={`group flex items-center gap-3 px-3 py-2.5 rounded-xl border border-slate-800 bg-[#0e0e10] ${r.active ? "" : "opacity-45"}`}>
                 <span className="w-1 self-stretch rounded-full" style={{ backgroundColor: r.module?.color ?? "#64748b" }} />
                 <div className="flex-1 min-w-0">
                   <p className="text-[13px] font-semibold text-slate-100 truncate">{r.title}</p>
-                  <p className="text-[10px] font-mono text-slate-500">
+                  <p className="text-[11px] text-slate-500">
                     {describe(r)} · {r.priority} · {r.module?.title ?? "Sem módulo"}
                     {!r.active && " · pausada"}
                   </p>
@@ -108,7 +108,7 @@ export function RoutinesModal({ isOpen, onClose, modules, onChanged }: Props) {
               </div>
             ))}
             {routines.length === 0 && !editing && (
-              <p className="text-center text-xs text-slate-600 font-mono py-6">Nenhuma rotina ainda.</p>
+              <p className="text-center text-xs text-slate-600 py-6">Nenhuma rotina ainda.</p>
             )}
           </div>
         </div>
@@ -154,10 +154,10 @@ function RoutineForm({
     }
   }
 
-  const input = "w-full bg-[#050811] border border-slate-800 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-cyan-500";
+  const input = "w-full bg-[#0e0e10] border border-slate-800 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-slate-500";
 
   return (
-    <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/5 p-3 space-y-3">
+    <div className="rounded-xl border border-slate-500/30 bg-slate-500/5 p-3 space-y-3">
       <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex.: Revisar e-mails da faculdade" className={input} />
       <div className="grid grid-cols-2 gap-1.5">
         {(["WEEKLY", "MONTHLY"] as const).map((f) => (
@@ -165,8 +165,8 @@ function RoutineForm({
             key={f}
             type="button"
             onClick={() => setFrequency(f)}
-            className={`py-1.5 rounded-lg border text-[11px] font-bold font-mono cursor-pointer ${
-              frequency === f ? "border-cyan-500/60 bg-cyan-500/15 text-cyan-200" : "border-slate-800 text-slate-500"
+            className={`py-1.5 rounded-lg border text-[11px] font-semibold cursor-pointer ${
+              frequency === f ? "border-slate-500/60 bg-slate-500/15 text-slate-300" : "border-slate-800 text-slate-500"
             }`}
           >
             {f === "WEEKLY" ? "Semanal" : "Mensal"}
@@ -192,7 +192,7 @@ function RoutineForm({
       {error && <p className="text-xs text-rose-400">{error}</p>}
       <div className="flex justify-end gap-2">
         <button type="button" onClick={onCancel} className="px-3 py-1.5 rounded-lg border border-slate-800 text-xs text-slate-400 cursor-pointer">Cancelar</button>
-        <button type="button" onClick={() => void save()} className="px-4 py-1.5 rounded-lg bg-cyan-500 text-slate-950 text-xs font-bold cursor-pointer">Salvar</button>
+        <button type="button" onClick={() => void save()} className="px-4 py-1.5 rounded-lg bg-slate-500 text-slate-950 text-xs font-semibold cursor-pointer">Salvar</button>
       </div>
     </div>
   );

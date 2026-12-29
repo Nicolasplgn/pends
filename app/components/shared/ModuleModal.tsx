@@ -45,30 +45,30 @@ export function ModuleModal({
 
   return (
     <div 
-      className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center z-50 sm:p-4"
+      className="fixed inset-0 bg-black/70 flex items-end sm:items-center justify-center z-50 sm:p-4"
       onClick={onClose}
     >
       <div 
-        className="bg-[#0f172a] border border-slate-800 p-6 rounded-3xl w-96 shadow-2xl text-slate-200"
+        className="bg-[#1c1c1f] border border-slate-800 p-6 rounded-xl w-96 shadow-xl text-slate-200"
         onClick={(e) => e.stopPropagation()}
       >
-        <h3 className="text-base font-bold text-white mb-4 uppercase tracking-wider font-mono">
+        <h3 className="text-base font-semibold text-white mb-4 ">
           {editingModule ? "Editar Módulo" : "Novo Módulo"}
         </h3>
         <div className="space-y-4">
           <div>
-            <label className="text-[11px] font-bold text-slate-400 uppercase font-mono block mb-1">
+            <label className="text-[11px] font-semibold text-slate-400 block mb-1">
               Nome do Módulo
             </label>
             <input 
-              className="w-full bg-[#070a12] border border-slate-800 p-2.5 rounded-xl text-sm text-white outline-none focus:border-blue-500" 
+              className="w-full bg-[#121214] border border-slate-800 p-2.5 rounded-xl text-sm text-white outline-none focus:border-blue-500" 
               placeholder="Ex: Finanças..." 
               value={title} 
               onChange={(e) => setTitle(e.target.value)} 
             />
           </div>
           <div>
-            <label className="text-[11px] font-bold text-slate-400 uppercase font-mono block mb-1">
+            <label className="text-[11px] font-semibold text-slate-400 block mb-1">
               Cor (Hexadecimal)
             </label>
             <div className="flex items-center gap-3">
@@ -83,7 +83,7 @@ export function ModuleModal({
                 value={color} 
                 onChange={(e) => setColor(e.target.value)} 
                 placeholder="#3B82F6" 
-                className="flex-1 bg-[#070a12] border border-slate-800 p-2 rounded-xl text-xs font-mono uppercase text-white outline-none focus:border-blue-500" 
+                className="flex-1 bg-[#121214] border border-slate-800 p-2 rounded-xl text-xs text-white outline-none focus:border-blue-500" 
               />
             </div>
           </div>
@@ -92,7 +92,7 @@ export function ModuleModal({
           <button 
             type="button" 
             onClick={onClose} 
-            className="px-4 py-2 text-xs font-bold text-slate-400 hover:bg-slate-800 rounded-xl cursor-pointer"
+            className="px-4 py-2 text-xs font-semibold text-slate-400 hover:bg-slate-800 rounded-xl cursor-pointer"
           >
             Cancelar
           </button>
@@ -100,7 +100,7 @@ export function ModuleModal({
             type="button" 
             disabled={saving}
             onClick={() => { void handleSubmit(); }} 
-            className="px-4 py-2 bg-blue-600 disabled:opacity-50 text-white rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-blue-500 cursor-pointer"
+            className="px-4 py-2 bg-blue-600 disabled:opacity-50 text-white rounded-xl text-xs font-semibold hover:bg-blue-500 cursor-pointer"
           >
             {saving ? "Salvando..." : editingModule ? "Salvar" : "Criar"}
           </button>

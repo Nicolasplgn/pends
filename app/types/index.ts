@@ -1,5 +1,4 @@
 // app/types/index.ts
-import type { Module } from "@prisma/client";
 import type { getBoardData, getCardDetails, getDashboardStats } from "../actions";
 
 // IMPORTA E EXPORTA TUDO DO ARQUIVO FINANCEIRO
@@ -11,17 +10,6 @@ export type KanbanColumn = BoardData["columns"][number];
 export type KanbanCardData = KanbanColumn["cards"][number];
 export type CardDetails = NonNullable<Awaited<ReturnType<typeof getCardDetails>>>;
 export type DashboardStats = Awaited<ReturnType<typeof getDashboardStats>>;
-
-export type NeuralCard = KanbanCardData & { columnTitle: string };
-
-export type NeuralNode = Module & {
-  x: number;
-  y: number;
-  cards: NeuralCard[];
-  total: number;
-  completed: number;
-  percent: number;
-};
 
 export const MONTH_NAMES = [
   "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",

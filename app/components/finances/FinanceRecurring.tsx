@@ -42,7 +42,7 @@ function MonthSelect({ value, onChange, options, label }: {
       aria-label={label}
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="bg-[#050811] border border-slate-700 rounded-md px-1.5 py-1 text-[11px] font-mono text-slate-200 cursor-pointer outline-none focus:border-sky-500"
+      className="bg-[#0e0e10] border border-slate-700 rounded-md px-1.5 py-1 text-[11px] text-slate-200 cursor-pointer outline-none focus:border-sky-500"
     >
       {options.map((o) => (
         <option key={o.key} value={o.key}>{o.label}</option>
@@ -90,7 +90,7 @@ export function FinanceRecurring({ recurring, year, month, onCreate, onEdit, onD
           <div className="flex items-center gap-2">
             {active.length > 0 && (
               <div className="flex items-center gap-1.5">
-                <span className="hidden sm:inline text-[10px] font-mono text-slate-400 uppercase">Lançar todas em</span>
+                <span className="hidden sm:inline text-[11px] text-slate-400 ">Lançar todas em</span>
                 <MonthSelect
                   label="Mês para lançar todas as contas fixas"
                   value={allKey}
@@ -101,7 +101,7 @@ export function FinanceRecurring({ recurring, year, month, onCreate, onEdit, onD
                   type="button"
                   onClick={() => onLaunch(undefined, parseKey(allKey))}
                   title={allKey === viewKey ? `${pending.length} ainda sem lançamento em ${MONTH_NAMES[month]}` : undefined}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-sky-500/40 text-sky-300 text-[11px] font-bold hover:bg-sky-500/10 cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-sky-500/40 text-sky-300 text-[11px] font-semibold hover:bg-sky-500/10 cursor-pointer"
                 >
                   <Send size={12} /> Lançar
                 </button>
@@ -110,7 +110,7 @@ export function FinanceRecurring({ recurring, year, month, onCreate, onEdit, onD
             <button
               type="button"
               onClick={onCreate}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 text-white text-[11px] font-bold hover:bg-slate-700 cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 text-white text-[11px] font-semibold hover:bg-slate-700 cursor-pointer"
             >
               <Plus size={12} /> Nova
             </button>
@@ -127,18 +127,18 @@ export function FinanceRecurring({ recurring, year, month, onCreate, onEdit, onD
             {recurring.map((r) => (
               <div
                 key={r.id}
-                className={`group flex items-center gap-3 px-2.5 py-2 rounded-xl border border-transparent hover:border-slate-800 hover:bg-[#050811] ${
+                className={`group flex items-center gap-3 px-2.5 py-2 rounded-xl border border-transparent hover:border-slate-800 hover:bg-[#0e0e10] ${
                   r.active ? "" : "opacity-45"
                 }`}
               >
                 <div className="w-9 text-center shrink-0">
-                  <p className="text-[9px] text-slate-500 font-mono uppercase">dia</p>
-                  <p className="text-sm font-bold text-white font-mono">{r.dueDay ?? "—"}</p>
+                  <p className="text-[11px] text-slate-500 ">dia</p>
+                  <p className="text-sm font-semibold text-white ">{r.dueDay ?? "—"}</p>
                 </div>
                 <span className="w-1 self-stretch rounded-full shrink-0" style={{ backgroundColor: r.module?.color ?? "#64748b" }} />
                 <div className="flex-1 min-w-0">
                   <p className="text-[13px] font-semibold text-slate-100 truncate">{r.title}</p>
-                  <p className="flex items-center gap-2 text-[10px] text-slate-500 font-mono">
+                  <p className="flex items-center gap-2 text-[11px] text-slate-500 ">
                     <span className="flex items-center gap-1"><MethodIcon method={r.paymentMethod} /> {r.creditCardName ?? PAY_METHOD_LABEL[r.paymentMethod]}</span>
                     <span>{r.module?.title ?? "Sem módulo"}</span>
                     {r.autoLaunch ? (
@@ -155,18 +155,18 @@ export function FinanceRecurring({ recurring, year, month, onCreate, onEdit, onD
                 </div>
 
                 <div className="shrink-0 text-right">
-                  <p className={`text-[13px] font-bold font-mono ${r.type === "INCOME" ? "text-emerald-400" : "text-slate-100"}`}>
+                  <p className={`text-[13px] font-semibold ${r.type === "INCOME" ? "text-emerald-400" : "text-slate-100"}`}>
                     {r.type === "INCOME" ? "+" : "−"} {brl(r.amount ?? 0)}
                   </p>
                   {r.active ? (
                     <div className="flex flex-col items-end">
                       {r.launchedTxId ? (
-                        <p className={`flex items-center justify-end gap-1 text-[10px] font-mono ${r.launchedPaid ? "text-emerald-500" : "text-amber-400"}`}>
+                        <p className={`flex items-center justify-end gap-1 text-[11px] ${r.launchedPaid ? "text-emerald-500" : "text-amber-400"}`}>
                           {r.launchedPaid ? <CheckCircle2 size={10} /> : <Clock size={10} />}
                           {r.launchedPaid ? "paga no mês" : "lançada, em aberto"}
                         </p>
                       ) : autoStillComing(r) && (
-                        <p className="text-[10px] font-mono text-violet-300" title="Se você não lançar antes, entra sozinha nesse dia">
+                        <p className="text-[11px] text-violet-300" title="Se você não lançar antes, entra sozinha nesse dia">
                           entra sozinha em {ddmm(r.autoDate)}{r.creditCardId ? " (cobrança)" : ""}
                         </p>
                       )}
@@ -180,19 +180,19 @@ export function FinanceRecurring({ recurring, year, month, onCreate, onEdit, onD
                         <button
                           type="button"
                           onClick={() => onLaunch([r.id], parseKey(rowKey(r)))}
-                          className="px-2 py-1 rounded-md bg-sky-500/15 border border-sky-500/40 text-[11px] font-bold text-sky-300 hover:bg-sky-500/25 cursor-pointer"
+                          className="px-2 py-1 rounded-md bg-sky-500/15 border border-sky-500/40 text-[11px] font-semibold text-sky-300 hover:bg-sky-500/25 cursor-pointer"
                         >
                           Lançar
                         </button>
                       </div>
                     </div>
                   ) : r.launchedTxId ? (
-                    <p className={`flex items-center justify-end gap-1 text-[10px] font-mono ${r.launchedPaid ? "text-emerald-500" : "text-amber-400"}`}>
+                    <p className={`flex items-center justify-end gap-1 text-[11px] ${r.launchedPaid ? "text-emerald-500" : "text-amber-400"}`}>
                       {r.launchedPaid ? <CheckCircle2 size={10} /> : <Clock size={10} />}
                       {r.launchedPaid ? "paga no mês" : "lançada, em aberto"}
                     </p>
                   ) : (
-                    <p className="text-[10px] font-mono text-slate-600">—</p>
+                    <p className="text-[11px] text-slate-600">—</p>
                   )}
                 </div>
 
@@ -218,9 +218,9 @@ export function FinanceRecurring({ recurring, year, month, onCreate, onEdit, onD
 
 function Stat({ label, value, tone }: { label: string; value: string; tone: string }) {
   return (
-    <div className="rounded-2xl border border-slate-800 bg-[#0a0f1d] p-4">
-      <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold font-mono">{label}</p>
-      <p className={`text-xl font-bold font-mono mt-1 ${tone}`}>{value}</p>
+    <div className="rounded-lg border border-slate-800 bg-[#161618] p-4">
+      <p className="text-[11px] text-slate-400 font-semibold ">{label}</p>
+      <p className={`text-xl font-semibold mt-1 ${tone}`}>{value}</p>
     </div>
   );
 }

@@ -112,16 +112,16 @@ export function KanbanColumn({
         ref={setNodeRef}
         data-col-id={col.id}
         onClick={() => setCollapsedChoice(false)}
-        className={`w-11 shrink-0 self-stretch max-h-80 rounded-2xl border flex flex-col items-center gap-3 py-3 cursor-pointer transition-colors select-none group ${
-          isOver ? "border-blue-500 bg-[#0f1b35]" : "border-slate-800/80 bg-[#0b101d]/60 hover:border-slate-600"
+        className={`w-11 shrink-0 self-stretch max-h-80 rounded-lg border flex flex-col items-center gap-3 py-3 cursor-pointer transition-colors select-none group ${
+          isOver ? "border-blue-500 bg-[#1c1c1f]" : "border-slate-800/80 bg-[#161618]/60 hover:border-slate-600"
         }`}
         title={`${col.title} — clique para abrir`}
       >
         <span className="grid place-items-center w-6 h-6 rounded-lg text-slate-500 group-hover:text-white">
           {isIcebox ? <Snowflake size={13} /> : col.isDone ? <CheckCheck size={13} /> : <Maximize2 size={12} />}
         </span>
-        <span className="text-[10px] font-mono font-bold text-slate-500 bg-slate-900 rounded-full px-1.5">{cards.length}</span>
-        <span className="[writing-mode:vertical-lr] rotate-180 text-[11px] font-mono font-bold uppercase tracking-wider text-slate-500 group-hover:text-slate-200 truncate">
+        <span className="text-[11px] font-semibold text-slate-500 bg-slate-900 rounded-full px-1.5">{cards.length}</span>
+        <span className="[writing-mode:vertical-lr] rotate-180 text-[11px] font-semibold text-slate-500 group-hover:text-slate-200 truncate">
           {col.title}
         </span>
       </div>
@@ -144,25 +144,25 @@ export function KanbanColumn({
     <div
       ref={setNodeRef}
       data-col-id={col.id}
-      className={`w-[calc(100vw-1.5rem)] sm:w-76 snap-center shrink-0 border rounded-2xl flex flex-col max-h-full transition-colors ${
+      className={`w-[calc(100vw-1.5rem)] sm:w-76 snap-center shrink-0 border rounded-lg flex flex-col max-h-full transition-colors ${
         isOver
-          ? "border-blue-500 bg-[#0f1b35] ring-2 ring-blue-500/40"
+          ? "border-blue-500 bg-[#1c1c1f] ring-2 ring-blue-500/40"
           : isIcebox
-            ? "border-cyan-900/60 bg-[#061220]/60"
+            ? "border-slate-900/60 bg-[#161618]/60"
             : isBottleneck
-              ? "border-amber-500/50 bg-[#0f172a]"
+              ? "border-amber-500/50 bg-[#1c1c1f]"
               : col.isDone
-                ? "border-emerald-900/60 bg-[#0b1424]/40"
-                : "border-slate-800 bg-[#0d1322]"
+                ? "border-emerald-900/60 bg-[#161618]/40"
+                : "border-slate-800 bg-[#161618]"
       }`}
     >
       {/* CABEÇALHO: nome, contador e sinais; ações no "⋯" */}
       <div className="group/h pl-3.5 pr-2 py-2.5 flex items-center gap-2 border-b border-slate-800/70">
-        <span className={`text-[12px] font-bold uppercase tracking-wide truncate ${isIcebox ? "text-cyan-300" : col.isDone ? "text-emerald-300" : "text-slate-200"}`}>
+        <span className={`text-[12px] font-semibold truncate ${isIcebox ? "text-slate-300" : col.isDone ? "text-emerald-300" : "text-slate-200"}`}>
           {col.title}
         </span>
-        <span className="text-[11px] font-mono text-slate-500 shrink-0">{cards.length}</span>
-        {isIcebox && <Snowflake size={12} className="text-cyan-400 shrink-0" aria-label="Gelo" />}
+        <span className="text-[11px] text-slate-500 shrink-0">{cards.length}</span>
+        {isIcebox && <Snowflake size={12} className="text-slate-300 shrink-0" aria-label="Gelo" />}
         {col.isDone && <CheckCheck size={12} className="text-emerald-400 shrink-0" aria-label="Etapa final" />}
         {isBottleneck && (
           <span className="text-amber-400 shrink-0" title="Muita coisa parada nesta etapa">
@@ -170,7 +170,7 @@ export function KanbanColumn({
           </span>
         )}
         {overdueCount > 0 && (
-          <span className="inline-flex items-center gap-0.5 text-[10px] font-mono text-red-400 shrink-0" title="Vencidas nesta etapa">
+          <span className="inline-flex items-center gap-0.5 text-[11px] text-red-400 shrink-0" title="Vencidas nesta etapa">
             <Clock size={11} /> {overdueCount}
           </span>
         )}
@@ -212,7 +212,7 @@ export function KanbanColumn({
             }}
             onBlur={() => { if (!quickTitle.trim()) setQuickOpen(false); }}
             placeholder="Título e Enter ↵  (Esc fecha)"
-            className="w-full bg-[#050811] border border-blue-500/50 rounded-lg px-3 py-2 text-[13px] text-white outline-none placeholder:text-slate-500"
+            className="w-full bg-[#0e0e10] border border-blue-500/50 rounded-lg px-3 py-2 text-[13px] text-white outline-none placeholder:text-slate-500"
           />
           <div className="flex gap-1.5">
             <button
@@ -220,7 +220,7 @@ export function KanbanColumn({
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => void submitQuick()}
               disabled={quickBusy || !quickTitle.trim()}
-              className="flex-1 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-40 text-white text-[11px] font-bold cursor-pointer"
+              className="flex-1 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-40 text-white text-[11px] font-semibold cursor-pointer"
             >
               {quickBusy ? "Salvando..." : "Adicionar"}
             </button>
@@ -257,7 +257,7 @@ export function KanbanColumn({
         </SortableContext>
 
         {cards.length === 0 && (
-          <div className={`text-center py-8 text-[11px] font-mono rounded-xl border border-dashed transition-colors ${
+          <div className={`text-center py-8 text-[11px] rounded-xl border border-dashed transition-colors ${
             isOver ? "border-blue-500 text-blue-400 bg-blue-500/10" : "border-slate-800 text-slate-600"
           }`}>
             {isOver ? "Solte para mover aqui" : "Vazia"}

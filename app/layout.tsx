@@ -14,13 +14,13 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Pends",
-  description: "Sistema operacional pessoal: pendências, módulos de vida e finanças.",
+  description: "Pendências e finanças pessoais.",
   icons: { icon: "/icon.svg", apple: "/icon.svg" },
   appleWebApp: { capable: true, title: "Pends", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#050811",
+  themeColor: "#0e0e10",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",

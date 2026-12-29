@@ -98,7 +98,7 @@ export function KanbanCard({
   const stopDrag = { onPointerDown: (e: React.PointerEvent) => e.stopPropagation() };
 
   const moveButtons = (
-    <div className="flex items-center gap-0.5 shrink-0 sm:absolute sm:right-1 sm:top-1 sm:z-10 sm:rounded-lg sm:bg-[#1a2236] sm:border sm:border-slate-700 sm:shadow-lg sm:p-0.5 sm:opacity-0 sm:pointer-events-none sm:group-hover:opacity-100 sm:group-hover:pointer-events-auto sm:group-focus-within:opacity-100 sm:group-focus-within:pointer-events-auto transition-opacity">
+    <div className="flex items-center gap-0.5 shrink-0 sm:absolute sm:right-1 sm:top-1 sm:z-10 sm:rounded-lg sm:bg-[#232327] sm:border sm:border-slate-700 sm:shadow-lg sm:p-0.5 sm:opacity-0 sm:pointer-events-none sm:group-hover:opacity-100 sm:group-hover:pointer-events-auto sm:group-focus-within:opacity-100 sm:group-focus-within:pointer-events-auto transition-opacity">
       {prev && (
         <button
           type="button"
@@ -158,7 +158,7 @@ export function KanbanCard({
           onClick={(e) => e.stopPropagation()}
           onPointerDown={(e) => e.stopPropagation()}
           title={clickupOff ? "No ClickUp está diferente do Pends: confira" : `ClickUp · ${clickup.list}`}
-          className={`inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-px rounded border font-mono hover:brightness-125 ${
+          className={`inline-flex items-center gap-1 text-[11px] font-semibold px-1.5 py-px rounded border hover:brightness-125 ${
             clickupOff ? "border-amber-500/50 text-amber-300 bg-amber-500/10" : "border-violet-500/40 text-violet-300 bg-violet-500/10"
           }`}
         >
@@ -166,33 +166,33 @@ export function KanbanCard({
         </a>
       )}
       {chip && (
-        <span className={`inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-px rounded border font-mono ${chip.cls}`}>
+        <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-1.5 py-px rounded border ${chip.cls}`}>
           <Calendar size={10} /> {chip.label}
         </span>
       )}
       {card.assignee && (
-        <span className="inline-flex items-center gap-1 text-[10px] text-violet-300">
+        <span className="inline-flex items-center gap-1 text-[11px] text-violet-300">
           <Avatar name={card.assignee} size={14} /> {card.assignee}
         </span>
       )}
       {card.project && (
-        <span className="inline-flex items-center gap-1 text-[10px] font-semibold" style={{ color: card.project.color }}>
+        <span className="inline-flex items-center gap-1 text-[11px] font-semibold" style={{ color: card.project.color }}>
           <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: card.project.color }} />
           {card.project.title}
         </span>
       )}
       {checklist.length > 0 && (
-        <span className={`inline-flex items-center gap-1 text-[10px] font-mono ${checkDone === checklist.length ? "text-emerald-400" : "text-slate-400"}`}>
+        <span className={`inline-flex items-center gap-1 text-[11px] ${checkDone === checklist.length ? "text-emerald-400" : "text-slate-400"}`}>
           <ListChecks size={11} /> {checkDone}/{checklist.length}
         </span>
       )}
       {blocked && (
-        <span className="inline-flex items-center gap-1 text-[10px] text-amber-400" title={`Esperando: ${card.blockedBy!.title}`}>
+        <span className="inline-flex items-center gap-1 text-[11px] text-amber-400" title={`Esperando: ${card.blockedBy!.title}`}>
           <Lock size={10} /> esperando
         </span>
       )}
       {timerOn && (
-        <span className="inline-flex items-center gap-1 text-[10px] text-rose-400" title="Cronômetro rodando">
+        <span className="inline-flex items-center gap-1 text-[11px] text-rose-400" title="Cronômetro rodando">
           <Timer size={11} className="animate-pulse" />
         </span>
       )}
@@ -204,10 +204,10 @@ export function KanbanCard({
     focused ? "ring-2 ring-blue-500/70" : ""
   } ${
     card.completed
-      ? "bg-[#0b1424]/70 border-emerald-500/25 opacity-70"
+      ? "bg-[#161618]/70 border-emerald-500/25 opacity-70"
       : overdue
-        ? "bg-[#180d12] border-red-500/60"
-        : "bg-[#121829] border-slate-800 hover:border-slate-600"
+        ? "bg-[#1a1416] border-red-500/60"
+        : "bg-[#1c1c1f] border-slate-800 hover:border-slate-600"
   }`;
 
   // Barra lateral colorida = módulo; mais grossa e quente quando é Alta/Urgente
@@ -237,7 +237,7 @@ export function KanbanCard({
             <p className={`text-[13px] leading-snug font-medium line-clamp-2 ${
               card.completed ? "line-through text-slate-500" : overdue ? "text-red-100" : "text-slate-100"
             }`}>
-              {card.priority === "Urgente" && !card.completed && <span className="text-red-400 font-bold mr-1">!</span>}
+              {card.priority === "Urgente" && !card.completed && <span className="text-red-400 font-semibold mr-1">!</span>}
               {card.title}
             </p>
             {hasMeta && <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-1">{meta}</div>}
@@ -267,7 +267,7 @@ export function KanbanCard({
             <select
               value={card.moduleId || ""}
               onChange={(e) => onChangeModule?.(e.target.value)}
-              className="text-[10px] font-bold px-2 py-0.5 rounded bg-transparent outline-none cursor-pointer appearance-none"
+              className="text-[11px] font-semibold px-2 py-0.5 rounded bg-transparent outline-none cursor-pointer appearance-none"
               style={{
                 backgroundColor: card.module ? `${card.module.color}25` : "#1e293b",
                 color: card.module ? card.module.color : "#94a3b8",
@@ -275,19 +275,19 @@ export function KanbanCard({
               }}
               aria-label="Módulo"
             >
-              <option value="" className="bg-[#0f172a] text-white">Sem módulo</option>
+              <option value="" className="bg-[#1c1c1f] text-white">Sem módulo</option>
               {modules.map((m) => (
-                <option key={m.id} value={m.id} className="bg-[#0f172a] text-white">{m.title}</option>
+                <option key={m.id} value={m.id} className="bg-[#1c1c1f] text-white">{m.title}</option>
               ))}
             </select>
           </div>
           {overdue && (
-            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded uppercase font-mono bg-red-500/20 text-red-400 border border-red-500/40 flex items-center gap-1">
+            <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-red-500/20 text-red-400 border border-red-500/40 flex items-center gap-1">
               <AlertTriangle size={10} /> Vencida
             </span>
           )}
           {hot && (
-            <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded uppercase font-mono ${
+            <span className={`text-[11px] font-semibold px-1.5 py-0.5 rounded ${
               card.priority === "Urgente" ? "bg-red-500/20 text-red-400" : "bg-amber-500/20 text-amber-400"
             }`}>
               {card.priority}

@@ -56,10 +56,10 @@ export function ImportarGoogleModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center sm:p-4" onClick={onClose}>
-      <div onClick={(e) => e.stopPropagation()} className="w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-slate-800 bg-[#0a0f1d] shadow-2xl">
+    <div className="fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center sm:p-4" onClick={onClose}>
+      <div onClick={(e) => e.stopPropagation()} className="w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-lg border border-slate-800 bg-[#161618] shadow-xl">
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
-          <h2 className="text-sm font-bold text-white uppercase tracking-wider font-mono">Importar senhas do Google</h2>
+          <h2 className="text-sm font-semibold text-white font-mono">Importar senhas do Google</h2>
           <button type="button" onClick={onClose} className="text-slate-400 hover:text-white cursor-pointer" aria-label="Fechar"><X size={18} /></button>
         </div>
         <div className="p-5 space-y-4 text-sm">
@@ -82,8 +82,8 @@ export function ImportarGoogleModal({
           </div>
 
           <div>
-            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Projeto (opcional, para todos)</label>
-            <input value={projeto} onChange={(e) => setProjeto(e.target.value)} list="cofre-projetos-import" placeholder="deixe vazio para importar sem projeto" className="w-full bg-[#050811] border border-slate-800 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-emerald-500" />
+            <label className="text-[11px] font-semibold text-slate-400 block mb-1">Projeto (opcional, para todos)</label>
+            <input value={projeto} onChange={(e) => setProjeto(e.target.value)} list="cofre-projetos-import" placeholder="deixe vazio para importar sem projeto" className="w-full bg-[#0e0e10] border border-slate-800 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-emerald-500" />
             <datalist id="cofre-projetos-import">{projetos.map((p) => <option key={p} value={p} />)}</datalist>
           </div>
 
@@ -102,7 +102,7 @@ export function ImportarGoogleModal({
         <div className="flex justify-end gap-2 px-5 py-4 border-t border-slate-800">
           <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg border border-slate-800 text-xs text-slate-400 hover:text-white cursor-pointer">{resultado ? "Fechar" : "Cancelar"}</button>
           {!resultado && (
-            <button type="button" onClick={() => void importar()} disabled={busy || !arquivo} className="px-5 py-2 rounded-lg bg-emerald-500 text-slate-950 text-xs font-bold hover:bg-emerald-400 disabled:opacity-50 cursor-pointer">
+            <button type="button" onClick={() => void importar()} disabled={busy || !arquivo} className="px-5 py-2 rounded-lg bg-emerald-500 text-slate-950 text-xs font-semibold hover:bg-emerald-400 disabled:opacity-50 cursor-pointer">
               {busy ? "Importando..." : "Importar"}
             </button>
           )}

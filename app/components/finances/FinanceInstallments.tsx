@@ -41,27 +41,27 @@ export function FinanceInstallments({ installments, colorOf, onPayNext, onDelete
             {installments.map((g) => {
               const end = new Date(g.lastDueDate);
               return (
-                <div key={g.installmentId} className="rounded-xl border border-slate-800 bg-[#050811] p-3.5 space-y-2.5">
+                <div key={g.installmentId} className="rounded-xl border border-slate-800 bg-[#0e0e10] p-3.5 space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="flex items-center gap-2 text-[13px] font-semibold text-white truncate">
                         <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: colorOf(g.category) }} />
                         {g.description}
                       </p>
-                      <p className="flex items-center gap-2 text-[10px] text-slate-500 font-mono mt-0.5">
+                      <p className="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5">
                         <span className="flex items-center gap-1"><MethodIcon method={g.paymentMethod} /> {PAY_METHOD_LABEL[g.paymentMethod]}</span>
                         <span>{g.category}</span>
                       </p>
                     </div>
                     <div className="text-right shrink-0">
-                      <p className="text-[13px] font-bold font-mono text-white">{brl(g.parcelAmount)}</p>
-                      <p className="text-[10px] font-mono text-slate-500">por mês</p>
+                      <p className="text-[13px] font-semibold text-white">{brl(g.parcelAmount)}</p>
+                      <p className="text-[11px] text-slate-500">por mês</p>
                     </div>
                   </div>
 
-                  <Bar value={g.paidCount} max={g.totalCount} color="#8b5cf6" />
+                  <Bar value={g.paidCount} max={g.totalCount} color="#a1a1aa" />
 
-                  <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
+                  <div className="flex items-center justify-between text-[11px] text-slate-400">
                     <span>
                       {g.paidCount}/{g.totalCount} pagas · faltam <b className="text-violet-300">{brl(g.remainingAmount)}</b>
                     </span>
@@ -69,7 +69,7 @@ export function FinanceInstallments({ installments, colorOf, onPayNext, onDelete
                   </div>
 
                   <div className="flex items-center justify-between pt-2 border-t border-slate-800/80">
-                    <span className="text-[10px] font-mono text-slate-500">
+                    <span className="text-[11px] text-slate-500">
                       próxima {g.nextDueDate ? `${fmtDate(g.nextDueDate, true)} · ${dueLabel(g.nextDueDate)}` : "—"}
                     </span>
                     <div className="flex items-center gap-1">
@@ -77,7 +77,7 @@ export function FinanceInstallments({ installments, colorOf, onPayNext, onDelete
                         <button
                           type="button"
                           onClick={() => onPayNext(g.nextTxId!)}
-                          className="flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/10 cursor-pointer"
+                          className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/10 cursor-pointer"
                         >
                           <CheckCircle2 size={11} /> pagar próxima
                         </button>
@@ -101,9 +101,9 @@ export function FinanceInstallments({ installments, colorOf, onPayNext, onDelete
 
 function Stat({ label, value, tone }: { label: string; value: string; tone: string }) {
   return (
-    <div className="rounded-2xl border border-slate-800 bg-[#0a0f1d] p-4">
-      <p className="text-[10px] uppercase tracking-wider text-slate-400 font-bold font-mono">{label}</p>
-      <p className={`text-xl font-bold font-mono mt-1 ${tone}`}>{value}</p>
+    <div className="rounded-lg border border-slate-800 bg-[#161618] p-4">
+      <p className="text-[11px] text-slate-400 font-semibold ">{label}</p>
+      <p className={`text-xl font-semibold mt-1 ${tone}`}>{value}</p>
     </div>
   );
 }

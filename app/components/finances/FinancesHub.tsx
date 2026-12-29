@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Module } from "@prisma/client";
 import {
   Plus, LayoutDashboard, ListFilter, Repeat, Layers, ArrowUpRight, ArrowDownRight,
-  AlertTriangle, Send, Wallet, Gauge, Loader2, Target, Upload, CreditCard,
+  AlertTriangle, Send, Gauge, Loader2, Target, Upload, CreditCard,
 } from "lucide-react";
 import {
   getFinanceOverview, toggleTransactionPaid, setTransactionsPaid, launchRecurringForMonth,
@@ -43,14 +43,15 @@ interface FinancesHubProps {
   onExternalChange: () => void;
   /** Muda de valor quando a paleta (Ctrl+K) pede um novo lançamento */
   newTxSignal?: number;
+  initialCategory?: string;
 }
 
 export function FinancesHub({
-  modules, selectedMonth, selectedYear, onPrevMonth, onNextMonth, onSelectMonthYear, onOpenCard, onExternalChange, newTxSignal,
+  modules, selectedMonth, selectedYear, onPrevMonth, onNextMonth, onSelectMonthYear, onOpenCard, onExternalChange, newTxSignal, initialCategory,
 }: FinancesHubProps) {
   const [data, setData] = useState<Overview | null>(null);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState<Tab>("overview");
+  const [tab, setTab] = useState<Tab>(initialCategory ? "ledger" : "overview");
   const [ledgerFilter, setLedgerFilter] = useState<LedgerFilter>("ALL");
   const [toast, setToast] = useState<string | null>(null);
 
@@ -204,17 +205,10 @@ export function FinancesHub({
       <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 py-3 sm:py-4 space-y-3 sm:space-y-4 pb-10 md:pb-28 font-sans">
         {/* CABEÇALHO */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-              <Wallet size={18} />
-            </div>
-            <div>
-              <h1 className="text-white font-bold text-base leading-tight">Finanças</h1>
-              <p className="text-[10px] font-mono text-slate-500 uppercase tracking-widest flex items-center gap-1.5">
-                {MONTH_NAMES[selectedMonth]} {selectedYear}
-                {loading && <Loader2 size={10} className="animate-spin text-emerald-400" />}
-              </p>
-            </div>
+          <div>
+            <h1 className="text-2xl font-semibold text-white flex items-center gap-2">
+              Finanças {loading && <Loader2 size={14} className="animate-spin text-slate-500" />}
+            </h1>
           </div>
 
           <DateNavigator
@@ -232,13 +226,13 @@ export function FinancesHub({
             <Kpi
               label="Saldo previsto"
               value={brl(s.balancePlanned)}
-              tone={s.balancePlanned >= 0 ? "text-emerald-400" : "text-rose-400"}
+              tone={s.balancePlanned >= 0 ? "text-white" : "text-rose-400"}
               hint={`realizado até agora ${brl(s.balanceRealized)}`}
             />
             <Kpi
               label="Entradas"
               value={brl(incomeExpected)}
-              tone="text-emerald-400"
+              tone="text-white"
               hint={`${brl(s.incomeReceived)} recebido`}
               bar={{ value: s.incomeReceived, max: incomeExpected, color: "#10b981" }}
               onClick={() => { setLedgerFilter("INCOME"); setTab("ledger"); }}
@@ -246,7 +240,7 @@ export function FinancesHub({
             <Kpi
               label="Saídas"
               value={brl(expenseExpected)}
-              tone="text-rose-400"
+              tone="text-white"
               hint={`${brl(s.expensePaid)} pago · ${brl(s.expensePending + s.recurringPendingExpense)} a pagar`}
               bar={{ value: s.expensePaid, max: expenseExpected, color: "#f43f5e" }}
               onClick={() => { setLedgerFilter("EXPENSE"); setTab("ledger"); }}
@@ -254,9 +248,9 @@ export function FinancesHub({
             {data.isCurrentMonth ? (
               <Kpi
                 label="Livre por dia"
-                icon={<Gauge size={13} className="text-blue-400" />}
+                icon={<Gauge size={13} className="text-slate-500" />}
                 value={brl(s.safeDailySpend)}
-                tone={s.safeDailySpend > 0 ? "text-blue-300" : "text-rose-400"}
+                tone={s.safeDailySpend > 0 ? "text-white" : "text-rose-400"}
                 hint={`${s.remainingDays} dias restantes, já descontando o que falta pagar`}
               />
             ) : (
@@ -286,7 +280,7 @@ export function FinancesHub({
                     <b>{s.overdueCount}</b> conta(s) atrasada(s){data.carryOver.length > 0 && " (inclui meses anteriores)"}
                   </span>
                 </span>
-                <span className="text-xs font-bold font-mono text-rose-300 shrink-0">{brl(s.overdueAmount)} →</span>
+                <span className="text-xs font-semibold text-rose-300 shrink-0">{brl(s.overdueAmount)} →</span>
               </button>
             )}
             {s.recurringPendingCount > 0 && (
@@ -295,13 +289,13 @@ export function FinancesHub({
                   <Repeat size={15} className="text-sky-400 shrink-0" />
                   <span>
                     <b>{s.recurringPendingCount}</b> conta(s) fixa(s) ainda não lançada(s){" "}
-                    <span className="font-mono text-sky-300">({brl(s.recurringLaunchableNet)})</span>
+                    <span className="text-sky-300">({brl(s.recurringLaunchableNet)})</span>
                   </span>
                 </span>
                 <button
                   type="button"
                   onClick={() => void handleLaunch()}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-500 text-slate-950 text-[11px] font-bold hover:bg-sky-400 cursor-pointer shrink-0"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-500 text-slate-950 text-[11px] font-semibold hover:bg-sky-400 cursor-pointer shrink-0"
                 >
                   <Send size={12} /> Lançar
                 </button>
@@ -311,19 +305,19 @@ export function FinancesHub({
         )}
 
         {/* ABAS + AÇÕES */}
-        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 sticky top-0 z-20 bg-[#050811]/95 backdrop-blur py-2 -mx-1 px-1">
-          <div className="flex items-center gap-1 bg-[#0a0f1d] p-1 border border-slate-800 rounded-xl overflow-x-auto [scrollbar-width:none]">
+        <div className="flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-3 sticky top-0 z-20 bg-[#0e0e10] py-2 -mx-1 px-1">
+          <div className="flex items-center gap-1 bg-[#161618] p-1 border border-slate-800 rounded-xl overflow-x-auto [scrollbar-width:none]">
             {TABS.map(([id, label, icon, count]) => (
               <button
                 key={id}
                 type="button"
                 onClick={() => setTab(id)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs whitespace-nowrap transition cursor-pointer ${
-                  tab === id ? "bg-slate-800 text-white font-bold" : "text-slate-400 hover:text-white"
+                  tab === id ? "bg-slate-800 text-white font-semibold" : "text-slate-400 hover:text-white"
                 }`}
               >
                 {icon} {label}
-                {!!count && <span className="text-[10px] font-mono px-1.5 rounded-full bg-black/40 text-slate-400">{count}</span>}
+                {!!count && <span className="text-[11px] px-1.5 rounded-full bg-black/40 text-slate-400">{count}</span>}
               </button>
             ))}
           </div>
@@ -332,7 +326,7 @@ export function FinancesHub({
             <button
               type="button"
               onClick={() => setImportOpen(true)}
-              className="flex items-center justify-center gap-1 px-3 py-2 rounded-xl border border-slate-700 text-slate-300 text-xs font-bold hover:bg-slate-800 cursor-pointer"
+              className="flex items-center justify-center gap-1 px-3 py-2 rounded-xl border border-slate-700 text-slate-300 text-xs font-semibold hover:bg-slate-800 cursor-pointer"
               title="Importar extrato ou fatura (CSV/OFX)"
             >
               <Upload size={14} /> <span className="hidden sm:inline">Importar</span>
@@ -340,21 +334,21 @@ export function FinancesHub({
             <button
               type="button"
               onClick={() => openCreate("INCOME")}
-              className="flex-1 xl:flex-none flex items-center justify-center gap-1 px-3 py-2 rounded-xl border border-emerald-500/40 text-emerald-300 text-xs font-bold hover:bg-emerald-500/10 cursor-pointer"
+              className="flex-1 2xl:flex-none flex items-center justify-center gap-1 px-3 py-2 rounded-xl border border-slate-800 text-slate-300 text-xs font-semibold hover:bg-slate-800 cursor-pointer"
             >
               <ArrowUpRight size={14} /> Entrada
             </button>
             <button
               type="button"
               onClick={() => openCreate("EXPENSE")}
-              className="flex-1 xl:flex-none flex items-center justify-center gap-1 px-3 py-2 rounded-xl border border-rose-500/40 text-rose-300 text-xs font-bold hover:bg-rose-500/10 cursor-pointer"
+              className="flex-1 2xl:flex-none flex items-center justify-center gap-1 px-3 py-2 rounded-xl border border-slate-800 text-slate-300 text-xs font-semibold hover:bg-slate-800 cursor-pointer"
             >
               <ArrowDownRight size={14} /> Saída
             </button>
             <button
               type="button"
               onClick={() => openCreate()}
-              className="flex-1 xl:flex-none flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs hover:bg-emerald-400 shadow-lg shadow-emerald-500/10 cursor-pointer"
+              className="flex-1 2xl:flex-none flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 text-slate-900 font-semibold text-xs hover:bg-white cursor-pointer"
               title="Novo lançamento (atalho: N)"
             >
               <Plus size={15} /> Lançar
@@ -364,7 +358,7 @@ export function FinancesHub({
 
         {/* CONTEÚDO */}
         {!data ? (
-          <div className="py-24 flex items-center justify-center text-emerald-500 text-xs font-mono gap-2">
+          <div className="py-24 flex items-center justify-center text-slate-500 text-xs gap-2">
             <Loader2 size={16} className="animate-spin" /> carregando...
           </div>
         ) : (
@@ -380,6 +374,7 @@ export function FinancesHub({
             )}
             {tab === "ledger" && (
               <FinanceLedger
+                initialCategory={initialCategory}
                 transactions={data.transactions}
                 carryOver={data.carryOver}
                 handlers={handlers}
@@ -511,7 +506,7 @@ export function FinancesHub({
       />
 
       {toast && (
-        <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-70 px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white shadow-2xl font-mono">
+        <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-70 px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white shadow-xl ">
           {toast}
         </div>
       )}
@@ -530,18 +525,18 @@ function Kpi({
   onClick?: () => void;
   icon?: React.ReactNode;
 }) {
-  const cls = `text-left p-3 sm:p-4 rounded-2xl border border-slate-800 bg-[#0a0f1d] flex flex-col gap-1.5 min-w-0 ${
+  const cls = `text-left p-3 sm:p-4 rounded-lg border border-slate-800 bg-[#161618] flex flex-col gap-1.5 min-w-0 ${
     onClick ? "hover:border-slate-600 cursor-pointer transition-colors" : ""
   }`;
   const body = (
     <>
-      <span className="flex items-center gap-1.5 text-[10px] uppercase text-slate-400 font-bold tracking-wider font-mono">
+      <span className="flex items-center gap-1.5 text-[11px] text-slate-400 font-semibold ">
         {icon}
         {label}
       </span>
-      <span className={`text-base sm:text-lg xl:text-2xl font-bold font-mono truncate ${tone}`} title={value}>{value}</span>
+      <span className={`text-base sm:text-lg xl:text-2xl font-semibold truncate ${tone}`} title={value}>{value}</span>
       {bar && <Bar value={bar.value} max={bar.max} color={bar.color} />}
-      {hint && <span className="text-[10px] text-slate-500 font-mono leading-snug">{hint}</span>}
+      {hint && <span className="text-[11px] text-slate-500 leading-snug">{hint}</span>}
     </>
   );
   return onClick ? (

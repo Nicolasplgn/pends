@@ -48,13 +48,13 @@ export function PeopleModal({ isOpen, onClose, columns, onCardClick, onFilter, o
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 sm:p-4" onClick={onClose}>
       <div
-        className="w-full sm:max-w-2xl max-h-[90dvh] flex flex-col rounded-t-3xl sm:rounded-3xl border border-slate-800 bg-[#0a0f1d] shadow-2xl"
+        className="w-full sm:max-w-2xl max-h-[90dvh] flex flex-col rounded-t-3xl sm:rounded-xl border border-slate-800 bg-[#161618] shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
-          <h2 className="flex items-center gap-2 text-sm font-bold text-white uppercase tracking-wider font-mono">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-white ">
             <Users size={15} className="text-violet-400" /> Com quem está cada coisa
           </h2>
           <button onClick={onClose} className="text-slate-400 hover:text-white cursor-pointer" aria-label="Fechar">
@@ -63,21 +63,21 @@ export function PeopleModal({ isOpen, onClose, columns, onCardClick, onFilter, o
         </div>
 
         <div className="p-4 sm:p-5 space-y-4 overflow-y-auto pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-          {groups.length === 0 && <p className="text-center text-xs text-slate-500 font-mono py-8">Nenhuma pendência aberta.</p>}
+          {groups.length === 0 && <p className="text-center text-xs text-slate-500 py-8">Nenhuma pendência aberta.</p>}
           {groups.map((g) => (
             <section key={g.who}>
               <div className="flex items-center justify-between mb-1.5">
-                <span className="flex items-center gap-2 text-xs font-bold text-white">
+                <span className="flex items-center gap-2 text-xs font-semibold text-white">
                   <Avatar name={g.who} />
                   {g.who === ME ? "Comigo" : g.who}
-                  <span className="text-[10px] font-mono text-slate-500">{g.items.length}</span>
+                  <span className="text-[11px] text-slate-500">{g.items.length}</span>
                 </span>
                 <span className="flex items-center gap-3">
                   {onReport && (
                     <button
                       type="button"
                       onClick={() => { onReport(g.who === ME ? "__me" : g.who); onClose(); }}
-                      className="text-[10px] font-mono font-bold text-blue-300 hover:text-white underline underline-offset-2 cursor-pointer"
+                      className="text-[11px] font-semibold text-blue-300 hover:text-white underline underline-offset-2 cursor-pointer"
                     >
                       relatório
                     </button>
@@ -85,27 +85,27 @@ export function PeopleModal({ isOpen, onClose, columns, onCardClick, onFilter, o
                   <button
                     type="button"
                     onClick={() => { onFilter(g.who === ME ? "__me" : g.who); onClose(); }}
-                    className="text-[10px] font-mono text-slate-400 hover:text-white underline underline-offset-2 cursor-pointer"
+                    className="text-[11px] text-slate-400 hover:text-white underline underline-offset-2 cursor-pointer"
                   >
                     filtrar no quadro
                   </button>
                 </span>
               </div>
-              <div className="rounded-2xl border border-slate-800 divide-y divide-slate-800/80 overflow-hidden">
+              <div className="rounded-lg border border-slate-800 divide-y divide-slate-800/80 overflow-hidden">
                 {g.items.map((c) => (
                   <button
                     key={c.id}
                     type="button"
                     onClick={() => { onClose(); onCardClick(c.id); }}
-                    className="w-full flex items-center gap-3 px-3 py-2.5 text-left hover:bg-[#050811] cursor-pointer"
+                    className="w-full flex items-center gap-3 px-3 py-2.5 text-left hover:bg-[#0e0e10] cursor-pointer"
                   >
                     <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: c.color }} />
                     <span className="flex-1 min-w-0">
                       <span className="block text-[13px] text-slate-100 truncate">{c.title}</span>
-                      <span className="block text-[10px] font-mono text-slate-500 truncate">{c.column}</span>
+                      <span className="block text-[11px] text-slate-500 truncate">{c.column}</span>
                     </span>
                     {c.dueDate && (
-                      <span className={`flex items-center gap-1 text-[10px] font-mono shrink-0 ${c.overdue ? "text-red-400 font-bold" : "text-slate-500"}`}>
+                      <span className={`flex items-center gap-1 text-[11px] shrink-0 ${c.overdue ? "text-red-400 font-semibold" : "text-slate-500"}`}>
                         <Calendar size={10} />
                         {c.dueDate.toLocaleDateString("pt-BR", { timeZone: "UTC", day: "2-digit", month: "2-digit" })}
                       </span>
@@ -127,7 +127,7 @@ export function Avatar({ name, size = 20 }: { name: string; size?: number }) {
   const color = name === ME ? "#475569" : AVATAR_COLORS[[...name].reduce((s, ch) => s + ch.charCodeAt(0), 0) % AVATAR_COLORS.length];
   return (
     <span
-      className="rounded-full flex items-center justify-center font-bold text-white shrink-0"
+      className="rounded-full flex items-center justify-center font-semibold text-white shrink-0"
       style={{ width: size, height: size, backgroundColor: color, fontSize: size * 0.45 }}
       title={name}
     >

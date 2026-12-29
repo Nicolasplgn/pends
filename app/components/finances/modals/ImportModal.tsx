@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Module } from "@prisma/client";
-import { X, Upload, FileText, AlertTriangle, Sparkles, CreditCard, Landmark } from "lucide-react";
+import { X, Upload, FileText, AlertTriangle, CreditCard, Landmark } from "lucide-react";
 import { analyzeImport, importTransactions, listCreditCards } from "@/app/actions";
 import { invoiceFor, invoiceLabel, monthKey } from "@/lib/invoice";
 import type { PayMethod } from "../../../types";
@@ -138,13 +138,13 @@ export function ImportModal({ isOpen, onClose, onImported, modules }: Props) {
   const update = (key: string, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 sm:p-4" onClick={onClose}>
       <div
-        className="w-full sm:max-w-3xl max-h-[92vh] flex flex-col rounded-t-3xl sm:rounded-2xl border border-slate-800 bg-[#0a0f1d] shadow-2xl"
+        className="w-full sm:max-w-3xl max-h-[92vh] flex flex-col rounded-t-3xl sm:rounded-lg border border-slate-800 bg-[#161618] shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
-          <h2 className="flex items-center gap-2 text-sm font-bold text-white uppercase tracking-wider font-mono">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-white ">
             <Upload size={15} className="text-blue-400" /> Importar extrato / fatura
           </h2>
           <button onClick={onClose} className="text-slate-400 hover:text-white cursor-pointer" aria-label="Fechar">
@@ -155,7 +155,7 @@ export function ImportModal({ isOpen, onClose, onImported, modules }: Props) {
         <div className="p-5 space-y-4 overflow-y-auto">
           {rows.length === 0 ? (
             <label
-              className="flex flex-col items-center justify-center gap-2 py-12 rounded-2xl border-2 border-dashed border-slate-700 hover:border-blue-500/60 hover:bg-blue-500/5 cursor-pointer text-center"
+              className="flex flex-col items-center justify-center gap-2 py-12 rounded-lg border-2 border-dashed border-slate-700 hover:border-blue-500/60 hover:bg-blue-500/5 cursor-pointer text-center"
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
                 e.preventDefault();
@@ -165,7 +165,7 @@ export function ImportModal({ isOpen, onClose, onImported, modules }: Props) {
             >
               <FileText size={28} className="text-slate-500" />
               <span className="text-sm text-slate-200 font-semibold">{busy ? "Lendo arquivo..." : "Arraste o arquivo ou clique para escolher"}</span>
-              <span className="text-[11px] text-slate-500 font-mono">OFX de qualquer banco · CSV do Nubank, Inter e similares</span>
+              <span className="text-[11px] text-slate-500 ">OFX de qualquer banco · CSV do Nubank, Inter e similares</span>
               <input
                 ref={fileRef}
                 type="file"
@@ -180,7 +180,7 @@ export function ImportModal({ isOpen, onClose, onImported, modules }: Props) {
           ) : (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="font-mono text-slate-400 truncate">
+                <span className="text-slate-400 truncate">
                   {fileName} · {rows.length} linhas
                 </span>
                 <button onClick={reset} className="text-slate-500 hover:text-white text-[11px] cursor-pointer">trocar arquivo</button>
@@ -196,7 +196,7 @@ export function ImportModal({ isOpen, onClose, onImported, modules }: Props) {
                       key={m}
                       type="button"
                       onClick={() => switchMode(m)}
-                      className={`flex items-center justify-center gap-1.5 py-2 rounded-lg border text-[11px] font-bold cursor-pointer ${
+                      className={`flex items-center justify-center gap-1.5 py-2 rounded-lg border text-[11px] font-semibold cursor-pointer ${
                         mode === m ? "border-blue-500/60 bg-blue-500/10 text-blue-200" : "border-slate-800 text-slate-500"
                       }`}
                     >
@@ -207,7 +207,7 @@ export function ImportModal({ isOpen, onClose, onImported, modules }: Props) {
                 <select
                   value={method}
                   onChange={(e) => setMethod(e.target.value as PayMethod)}
-                  className="bg-[#050811] border border-slate-800 rounded-lg px-3 py-2 text-xs text-white outline-none"
+                  className="bg-[#0e0e10] border border-slate-800 rounded-lg px-3 py-2 text-xs text-white outline-none"
                 >
                   {Object.entries(PAY_METHOD_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                 </select>
@@ -223,7 +223,7 @@ export function ImportModal({ isOpen, onClose, onImported, modules }: Props) {
                         type="button"
                         onClick={() => setCreditCardId(c.id)}
                         className={`px-2.5 py-1 rounded-lg border text-xs cursor-pointer ${
-                          creditCardId === c.id ? "text-white bg-slate-800 font-bold" : "border-slate-800 text-slate-400"
+                          creditCardId === c.id ? "text-white bg-slate-800 font-semibold" : "border-slate-800 text-slate-400"
                         }`}
                         style={{ borderColor: creditCardId === c.id ? c.color : undefined }}
                       >
@@ -236,7 +236,7 @@ export function ImportModal({ isOpen, onClose, onImported, modules }: Props) {
                     <select
                       value={invoiceMonth}
                       onChange={(e) => setInvoiceMonth(e.target.value)}
-                      className="bg-[#050811] border border-slate-700 rounded px-2 py-1 text-white text-xs outline-none"
+                      className="bg-[#0e0e10] border border-slate-700 rounded px-2 py-1 text-white text-xs outline-none"
                     >
                       <option value="">Pela data de cada compra</option>
                       {monthOptions.map((k) => <option key={k} value={k}>Tudo na fatura de {invoiceLabel(k)}</option>)}
@@ -261,7 +261,7 @@ export function ImportModal({ isOpen, onClose, onImported, modules }: Props) {
                     type="date"
                     value={invoiceDue}
                     onChange={(e) => setInvoiceDue(e.target.value)}
-                    className="bg-[#050811] border border-slate-700 rounded px-2 py-1 text-white scheme-dark"
+                    className="bg-[#0e0e10] border border-slate-700 rounded px-2 py-1 text-white scheme-dark"
                   />
                   <span className="text-slate-500">(vazio = data de cada compra)</span>
                 </div>
@@ -287,15 +287,15 @@ export function ImportModal({ isOpen, onClose, onImported, modules }: Props) {
                       className="accent-blue-500 shrink-0"
                       aria-label="Importar esta linha"
                     />
-                    <span className="font-mono text-slate-500 w-11 shrink-0">{fmtDate(`${r.date}T12:00:00Z`)}</span>
+                    <span className="text-slate-500 w-11 shrink-0">{fmtDate(`${r.date}T12:00:00Z`)}</span>
                     <span className="flex-1 min-w-0 truncate text-slate-200" title={r.description}>
                       {r.description}
-                      {r.duplicate && <span className="ml-1.5 text-[9px] text-amber-400 font-mono">duplicado?</span>}
+                      {r.duplicate && <span className="ml-1.5 text-[11px] text-amber-400 ">duplicado?</span>}
                     </span>
                     <select
                       value={r.category}
                       onChange={(e) => update(r.key, { category: e.target.value, suggested: false })}
-                      className={`hidden sm:block w-32 bg-[#050811] border rounded px-1.5 py-1 text-[11px] text-white outline-none ${
+                      className={`hidden sm:block w-32 bg-[#0e0e10] border rounded px-1.5 py-1 text-[11px] text-white outline-none ${
                         r.suggested ? "border-violet-500/50" : "border-slate-800"
                       }`}
                       title={r.suggested ? "Sugerido pelo seu histórico" : undefined}
@@ -306,7 +306,7 @@ export function ImportModal({ isOpen, onClose, onImported, modules }: Props) {
                     <button
                       type="button"
                       onClick={() => update(r.key, { type: r.type === "INCOME" ? "EXPENSE" : "INCOME" })}
-                      className={`w-24 text-right font-mono font-bold shrink-0 cursor-pointer ${r.type === "INCOME" ? "text-emerald-400" : "text-slate-100"}`}
+                      className={`w-24 text-right font-semibold shrink-0 cursor-pointer ${r.type === "INCOME" ? "text-emerald-400" : "text-slate-100"}`}
                       title="Clique para inverter entrada/saída"
                     >
                       {r.type === "INCOME" ? "+" : "−"} {brl(r.amount)}
@@ -315,8 +315,8 @@ export function ImportModal({ isOpen, onClose, onImported, modules }: Props) {
                 ))}
               </div>
 
-              <p className="flex items-center gap-1.5 text-[10px] text-slate-500 font-mono">
-                <Sparkles size={11} className="text-violet-400" /> borda roxa = módulo sugerido pelo seu histórico · clique no valor para inverter entrada/saída
+              <p className="flex items-center gap-1.5 text-[11px] text-slate-500 ">
+                borda roxa = módulo sugerido pelo seu histórico · clique no valor para inverter entrada/saída
               </p>
             </>
           )}
@@ -328,7 +328,7 @@ export function ImportModal({ isOpen, onClose, onImported, modules }: Props) {
 
         {rows.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4 border-t border-slate-800">
-            <span className="text-[11px] font-mono text-slate-400">
+            <span className="text-[11px] text-slate-400">
               {chosen.length} selecionadas · <span className="text-rose-400">{brl(totals.exp)}</span> saídas ·{" "}
               <span className="text-emerald-400">{brl(totals.inc)}</span> entradas
             </span>
@@ -336,7 +336,7 @@ export function ImportModal({ isOpen, onClose, onImported, modules }: Props) {
               type="button"
               disabled={busy || chosen.length === 0}
               onClick={() => void handleImport()}
-              className="px-5 py-2 rounded-lg bg-emerald-500 text-slate-950 text-xs font-bold hover:bg-emerald-400 disabled:opacity-50 cursor-pointer"
+              className="px-5 py-2 rounded-lg bg-emerald-500 text-slate-950 text-xs font-semibold hover:bg-emerald-400 disabled:opacity-50 cursor-pointer"
             >
               {busy ? "Importando..." : `Importar ${chosen.length}`}
             </button>

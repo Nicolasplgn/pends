@@ -30,10 +30,10 @@ export function ReauthModal({ isOpen, onClose, onConfirmed }: { isOpen: boolean;
   }
 
   return (
-    <div className="fixed inset-0 z-60 bg-black/80 backdrop-blur-sm grid place-items-center p-4" onClick={onClose}>
-      <form onSubmit={enviar} onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-2xl border border-slate-800 bg-[#0a0f1d] p-5 shadow-2xl">
+    <div className="fixed inset-0 z-60 bg-black/80 grid place-items-center p-4" onClick={onClose}>
+      <form onSubmit={enviar} onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-lg border border-slate-800 bg-[#161618] p-5 shadow-xl">
         <div className="flex items-center justify-between mb-3">
-          <h2 className="flex items-center gap-2 text-sm font-bold text-white"><Lock size={15} className="text-emerald-400" /> Confirme sua senha</h2>
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-white"><Lock size={15} className="text-emerald-400" /> Confirme sua senha</h2>
           <button type="button" onClick={onClose} className="text-slate-400 hover:text-white cursor-pointer" aria-label="Fechar"><X size={16} /></button>
         </div>
         <p className="text-xs text-slate-400 mb-3">Para ver ou copiar senhas, digite a senha de login do Pends. Fica liberado por 5 minutos.</p>
@@ -44,12 +44,12 @@ export function ReauthModal({ isOpen, onClose, onConfirmed }: { isOpen: boolean;
           value={senha}
           onChange={(e) => setSenha(e.target.value)}
           placeholder="Senha do Pends"
-          className="w-full bg-[#050811] border border-slate-800 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-emerald-500"
+          className="w-full bg-[#0e0e10] border border-slate-800 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-emerald-500"
         />
         {erro && <p className="mt-2 text-xs text-rose-300">{erro}</p>}
         <div className="flex justify-end gap-2 mt-4">
           <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg border border-slate-800 text-xs text-slate-400 hover:text-white cursor-pointer">Cancelar</button>
-          <button type="submit" disabled={busy || !senha} className="px-4 py-2 rounded-lg bg-emerald-500 text-slate-950 text-xs font-bold hover:bg-emerald-400 disabled:opacity-50 cursor-pointer">
+          <button type="submit" disabled={busy || !senha} className="px-4 py-2 rounded-lg bg-emerald-500 text-slate-950 text-xs font-semibold hover:bg-emerald-400 disabled:opacity-50 cursor-pointer">
             {busy ? "Confirmando..." : "Liberar por 5 min"}
           </button>
         </div>

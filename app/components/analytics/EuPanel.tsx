@@ -7,12 +7,13 @@ import { useEffect, useMemo, useState } from "react";
 import type { Project } from "@prisma/client";
 import {
   AlertTriangle, CheckCircle2, Clock, Cpu, ExternalLink, GitBranch, GitCommit, HardDrive, Info, Linkedin, RefreshCw,
-  Sparkles, UserRound, WifiOff,
+  UserRound, WifiOff,
 } from "lucide-react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { getEuResumo } from "../../actions";
 import type { EuAviso, EuPrioridade, EuProjeto, EuResultado, EuStatusProjeto, KanbanColumn } from "../../types";
 import { isCardOverdue } from "../../types";
+import { CHART, axisProps, tooltipProps } from "../shared/chart";
 import { LinkedInCard } from "./LinkedInCard";
 
 interface EuPanelProps {
@@ -49,15 +50,15 @@ const STATUS: Record<EuStatusProjeto, string> = {
   desconhecido: "bg-slate-800 text-slate-500",
 };
 
-const DISCO_COR: Record<string, string> = { "C:": "#38bdf8", "D:": "#a78bfa" };
+const DISCO_COR: Record<string, string> = { "C:": CHART.accent, "D:": CHART.main };
 
 const norm = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase();
 
 function Painel({ titulo, icon, children, direita }: { titulo: string; icon: React.ReactNode; children: React.ReactNode; direita?: React.ReactNode }) {
   return (
-    <div className="bg-[#0b101f] border border-slate-800/90 rounded-3xl p-4 sm:p-5 min-w-0">
+    <div className="bg-[#161618] border border-slate-800/90 rounded-xl p-4 sm:p-5 min-w-0">
       <div className="flex items-center justify-between gap-2 mb-3">
-        <h4 className="text-xs font-bold text-white uppercase tracking-wide font-mono flex items-center gap-2">{icon} {titulo}</h4>
+        <h4 className="text-xs font-semibold text-white flex items-center gap-2">{icon} {titulo}</h4>
         {direita}
       </div>
       {children}
@@ -115,9 +116,9 @@ export function EuPanel({ columns, projects, onFilterProject }: EuPanelProps) {
       <div>
         <div className="flex items-center gap-2 mb-1">
           <UserRound size={14} className="text-violet-300" />
-          <span className="text-[10px] font-mono uppercase tracking-widest text-violet-300 font-black">Conector Eu</span>
+          <span className="text-[11px] text-violet-300 font-semibold">Conector Eu</span>
         </div>
-        <h3 className="text-lg sm:text-xl font-black text-white tracking-tight">PC, projetos e avisos</h3>
+        <h3 className="text-lg sm:text-xl font-semibold text-white tracking-tight">PC, projetos e avisos</h3>
       </div>
       <div className="flex items-center gap-2">
         {extra}
@@ -136,7 +137,7 @@ export function EuPanel({ columns, projects, onFilterProject }: EuPanelProps) {
   );
 
   const casca = (conteudo: React.ReactNode, extra?: React.ReactNode) => (
-    <section className="bg-[#070b14] border border-violet-500/20 rounded-3xl p-4 sm:p-6 shadow-xl">
+    <section className="bg-[#121214] border border-violet-500/20 rounded-xl p-4 sm:p-6 shadow-xl">
       {cabecalho(extra)}
       {conteudo}
     </section>
@@ -145,7 +146,7 @@ export function EuPanel({ columns, projects, onFilterProject }: EuPanelProps) {
   if (carregando && !resultado) {
     return casca(
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 animate-pulse">
-        {[0, 1, 2].map((i) => <div key={i} className="h-40 rounded-3xl bg-slate-900/60" />)}
+        {[0, 1, 2].map((i) => <div key={i} className="h-40 rounded-xl bg-slate-900/60" />)}
       </div>
     );
   }
@@ -165,10 +166,10 @@ export function EuPanel({ columns, projects, onFilterProject }: EuPanelProps) {
             ? `Motivo: ${r.motivo}.${r.ultimoSucesso ? ` Último sucesso ${haQuanto(r.ultimoSucesso, agora)}.` : " Ainda sem sucesso nesta instância."}`
             : "";
     return casca(
-      <div className="flex items-start gap-3 rounded-2xl border border-slate-800 bg-[#0b101f] p-4">
+      <div className="flex items-start gap-3 rounded-lg border border-slate-800 bg-[#161618] p-4">
         {r?.estado === "dev" ? <Info size={18} className="text-slate-400 shrink-0 mt-0.5" /> : <WifiOff size={18} className="text-amber-400 shrink-0 mt-0.5" />}
         <div>
-          <p className="text-sm font-bold text-white">{titulo}</p>
+          <p className="text-sm font-semibold text-white">{titulo}</p>
           <p className="text-xs text-slate-400 mt-0.5">{detalhe}</p>
         </div>
       </div>
@@ -179,7 +180,7 @@ export function EuPanel({ columns, projects, onFilterProject }: EuPanelProps) {
   const idade = d.atualizado_em ? agora - new Date(d.atualizado_em).getTime() : null;
   const velho = idade !== null && idade > 48 * HORA;
   const atualizado = (
-    <span className={`inline-flex items-center gap-1 text-[11px] font-mono ${velho ? "text-amber-300" : "text-slate-500"}`} title={d.atualizado_em ?? ""}>
+    <span className={`inline-flex items-center gap-1 text-[11px] ${velho ? "text-amber-300" : "text-slate-500"}`} title={d.atualizado_em ?? ""}>
       <Clock size={12} /> {d.atualizado_em ? `atualizado ${haQuanto(d.atualizado_em, agora)}` : "sem data de atualização"}
     </span>
   );
@@ -197,12 +198,12 @@ export function EuPanel({ columns, projects, onFilterProject }: EuPanelProps) {
     const p = PRIORIDADE[a.prioridade] ?? PRIORIDADE.baixa;
     const alta = a.prioridade === "alta";
     return (
-      <li key={i} className={`flex items-start gap-2.5 rounded-xl border p-2.5 ${alta ? "border-rose-500/40 bg-rose-500/5" : "border-slate-800 bg-[#0b101f]"}`}>
+      <li key={i} className={`flex items-start gap-2.5 rounded-xl border p-2.5 ${alta ? "border-rose-500/40 bg-rose-500/5" : "border-slate-800 bg-[#161618]"}`}>
         {alta ? <AlertTriangle size={15} className="text-rose-400 shrink-0 mt-0.5" /> : <Info size={15} className="text-slate-500 shrink-0 mt-0.5" />}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
-            <span className={`text-[10px] font-bold px-1.5 py-px rounded border font-mono ${p.cls}`}>{p.label}</span>
-            <span className="text-[10px] font-mono text-slate-500 uppercase">{a.area}</span>
+            <span className={`text-[11px] font-semibold px-1.5 py-px rounded border ${p.cls}`}>{p.label}</span>
+            <span className="text-[11px] text-slate-500 ">{a.area}</span>
           </div>
           <p className={`text-[13px] ${alta ? "text-white font-semibold" : "text-slate-200"}`}>{a.texto}</p>
           {a.sugestao && <p className="text-[11px] text-slate-400 mt-0.5">→ {a.sugestao}</p>}
@@ -231,7 +232,7 @@ export function EuPanel({ columns, projects, onFilterProject }: EuPanelProps) {
                   <div key={x.letra}>
                     <div className="flex items-baseline justify-between text-xs mb-1">
                       <span className="text-slate-200 font-semibold">{x.letra} <span className="text-slate-500 font-normal">{x.rotulo}</span></span>
-                      <span className="font-mono text-slate-400">
+                      <span className="text-slate-400">
                         <b className={cheio ? "text-rose-300" : "text-white"}>{x.livre_gb.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} GB</b> livres de {Math.round(x.total_gb)}
                       </span>
                     </div>
@@ -246,30 +247,22 @@ export function EuPanel({ columns, projects, onFilterProject }: EuPanelProps) {
               })}
             </div>
             <div className="mt-4">
-              <p className="text-[10px] font-mono uppercase text-slate-500 mb-1">GB livres · 30 dias</p>
+              <p className="text-[11px] text-slate-500 mb-1">GB livres · 30 dias</p>
               {historico.length < 2 ? (
                 <p className="text-xs text-slate-500 py-6 text-center border border-dashed border-slate-800 rounded-xl">Histórico começando</p>
               ) : (
                 <div className="h-36 -ml-2">
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={historico} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
-                      <defs>
-                        {letrasHist.map((l) => (
-                          <linearGradient key={l} id={`eu-${l[0]}`} x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor={DISCO_COR[l]} stopOpacity={0.4} />
-                            <stop offset="100%" stopColor={DISCO_COR[l]} stopOpacity={0} />
-                          </linearGradient>
-                        ))}
-                      </defs>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
-                      <XAxis dataKey="dia" stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} minTickGap={16} />
-                      <YAxis stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} width={34} />
+                      <CartesianGrid stroke={CHART.grid} vertical={false} />
+                      <XAxis dataKey="dia" {...axisProps} minTickGap={16} />
+                      <YAxis {...axisProps} width={34} />
                       <Tooltip
-                        contentStyle={{ backgroundColor: "rgba(10,15,29,0.92)", border: "1px solid #334155", borderRadius: 12, fontSize: 12 }}
+                        {...tooltipProps}
                         formatter={(v, n) => [`${Number(v).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} GB`, n]}
                       />
                       {letrasHist.map((l) => (
-                        <Area key={l} type="monotone" dataKey={l} name={l} stroke={DISCO_COR[l]} strokeWidth={2} fill={`url(#eu-${l[0]})`} connectNulls />
+                        <Area key={l} type="monotone" dataKey={l} name={l} stroke={DISCO_COR[l]} strokeWidth={2} fill={DISCO_COR[l]} fillOpacity={0.12} connectNulls />
                       ))}
                     </AreaChart>
                   </ResponsiveContainer>
@@ -284,7 +277,7 @@ export function EuPanel({ columns, projects, onFilterProject }: EuPanelProps) {
           <Painel
             titulo="Projetos da semana"
             icon={<GitBranch size={14} className="text-emerald-400" />}
-            direita={d.semana.periodo ? <span className="text-[10px] font-mono text-slate-500">{d.semana.periodo}</span> : null}
+            direita={d.semana.periodo ? <span className="text-[11px] text-slate-500">{d.semana.periodo}</span> : null}
           >
             {projetosSemana.length === 0 ? (
               <p className="text-xs text-slate-500">Nenhum projeto no resumo.</p>
@@ -292,7 +285,7 @@ export function EuPanel({ columns, projects, onFilterProject }: EuPanelProps) {
               <div className="overflow-x-auto -mx-1">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="text-[10px] font-mono uppercase text-slate-500 text-left">
+                    <tr className="text-[11px] text-slate-500 text-left">
                       <th className="px-1 py-1.5 font-medium">Projeto</th>
                       <th className="px-1 py-1.5 font-medium">Status</th>
                       <th className="px-1 py-1.5 font-medium text-right" title="Commits na semana">Commits</th>
@@ -309,23 +302,23 @@ export function EuPanel({ columns, projects, onFilterProject }: EuPanelProps) {
                         <tr key={p.nome} className="border-t border-slate-800/70 align-top">
                           <td className="px-1 py-2">
                             <p className="font-semibold text-slate-100">{p.nome}</p>
-                            {p.stack.length > 0 && <p className="text-[10px] text-slate-500 truncate max-w-40">{p.stack.slice(0, 3).join(" · ")}</p>}
+                            {p.stack.length > 0 && <p className="text-[11px] text-slate-500 truncate max-w-40">{p.stack.slice(0, 3).join(" · ")}</p>}
                             {p.alteracoes_sem_commit > 0 && (
-                              <p className="text-[10px] text-amber-300">{p.alteracoes_sem_commit} alteração(ões) sem commit</p>
+                              <p className="text-[11px] text-amber-300">{p.alteracoes_sem_commit} alteração(ões) sem commit</p>
                             )}
                           </td>
                           <td className="px-1 py-2">
-                            <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${STATUS[p.status] ?? STATUS.desconhecido}`}>{p.status}</span>
+                            <span className={`text-[11px] px-1.5 py-0.5 rounded ${STATUS[p.status] ?? STATUS.desconhecido}`}>{p.status}</span>
                           </td>
-                          <td className="px-1 py-2 text-right font-mono text-slate-200">{p.semana.commits}</td>
-                          <td className="px-1 py-2 text-right font-mono text-slate-200">{p.semana.sessoes_claude}</td>
+                          <td className="px-1 py-2 text-right text-slate-200">{p.semana.commits}</td>
+                          <td className="px-1 py-2 text-right text-slate-200">{p.semana.sessoes_claude}</td>
                           <td className="px-1 py-2 max-w-56">
                             {p.ultimo_commit ? (
                               <>
                                 <p className="text-slate-300 truncate" title={p.ultimo_commit.mensagem}>
                                   <GitCommit size={11} className="inline mr-1 text-slate-500" />{p.ultimo_commit.mensagem}
                                 </p>
-                                <p className="text-[10px] text-slate-500">{haQuanto(p.ultimo_commit.data, agora)}</p>
+                                <p className="text-[11px] text-slate-500">{haQuanto(p.ultimo_commit.data, agora)}</p>
                               </>
                             ) : (
                               <span className="text-slate-600">—</span>
@@ -343,12 +336,12 @@ export function EuPanel({ columns, projects, onFilterProject }: EuPanelProps) {
                                   <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: pp.color }} />
                                   {pp.title}
                                 </span>
-                                <span className="block text-[10px] font-mono text-slate-400">
+                                <span className="block text-[11px] text-slate-400">
                                   {cont.abertas} abertas{cont.atrasadas > 0 && <b className="text-rose-300"> · {cont.atrasadas} atrasadas</b>}
                                 </span>
                               </button>
                             ) : p.projeto_no_pends ? (
-                              <span className="text-[10px] text-slate-500" title="Projeto não encontrado no Pends">{p.projeto_no_pends}?</span>
+                              <span className="text-[11px] text-slate-500" title="Projeto não encontrado no Pends">{p.projeto_no_pends}?</span>
                             ) : (
                               <span className="text-slate-600">—</span>
                             )}
@@ -408,7 +401,7 @@ export function EuPanel({ columns, projects, onFilterProject }: EuPanelProps) {
           )}
         </p>
       </div>
-      <p className="flex items-center gap-1 text-[10px] text-slate-600 font-mono"><Sparkles size={10} /> dados do Eu em cache por 5 min</p>
+      <p className="flex items-center gap-1 text-[11px] text-slate-600 ">dados do Eu em cache por 5 min</p>
     </div>,
     atualizado
   );

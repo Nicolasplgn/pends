@@ -89,13 +89,13 @@ export function ClickupPanel({ onChanged, onData }: { onChanged: () => void; onD
   const tudoCerto = data.total > 0 && data.faltaNoPends.length === 0 && divergencias === 0;
 
   return (
-    <section className="rounded-2xl border border-slate-800 bg-[#0a0f1d] overflow-hidden">
+    <section className="rounded-lg border border-slate-800 bg-[#161618] overflow-hidden">
       <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-800">
         <div className="min-w-0">
-          <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider font-mono text-slate-300">
+          <p className="flex items-center gap-2 text-[11px] font-semibold text-slate-300">
             <Briefcase size={13} className="text-violet-400" /> ClickUp × Pends · Wave
           </p>
-          <p className="text-[10px] font-mono text-slate-500 mt-0.5">
+          <p className="text-[11px] text-slate-500 mt-0.5">
             {data.total} no ClickUp · {data.emDia} em dia · atualizado {quando(data.syncedAt)}
           </p>
         </div>
@@ -103,13 +103,13 @@ export function ClickupPanel({ onChanged, onData }: { onChanged: () => void; onD
           type="button"
           onClick={() => void load(true)}
           disabled={busy !== null}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-700 text-[11px] font-bold text-slate-300 hover:text-white hover:border-slate-500 disabled:opacity-50 cursor-pointer"
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-700 text-[11px] font-semibold text-slate-300 hover:text-white hover:border-slate-500 disabled:opacity-50 cursor-pointer"
         >
           {busy === "refresh" ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />} Atualizar
         </button>
       </div>
 
-      {msg && <p className="px-4 pt-2 text-[11px] font-mono text-slate-400">{msg}</p>}
+      {msg && <p className="px-4 pt-2 text-[11px] text-slate-400">{msg}</p>}
 
       <div className="px-4 py-3 space-y-3">
         {data.total === 0 && (
@@ -132,7 +132,7 @@ export function ClickupPanel({ onChanged, onData }: { onChanged: () => void; onD
                 type="button"
                 disabled={busy !== null}
                 onClick={() => void create(data.faltaNoPends.map((t) => t.id))}
-                className="flex items-center gap-1 px-2 py-1 rounded-md bg-sky-500/15 border border-sky-500/40 text-[10px] font-bold text-sky-300 hover:bg-sky-500/25 disabled:opacity-50 cursor-pointer"
+                className="flex items-center gap-1 px-2 py-1 rounded-md bg-sky-500/15 border border-sky-500/40 text-[11px] font-semibold text-sky-300 hover:bg-sky-500/25 disabled:opacity-50 cursor-pointer"
               >
                 <Plus size={11} /> Criar todas
               </button>
@@ -144,7 +144,7 @@ export function ClickupPanel({ onChanged, onData }: { onChanged: () => void; onD
                   type="button"
                   disabled={busy !== null}
                   onClick={() => void create([t.id])}
-                  className="text-[10px] font-mono text-sky-400 hover:underline disabled:opacity-50 cursor-pointer"
+                  className="text-[11px] text-sky-400 hover:underline disabled:opacity-50 cursor-pointer"
                 >
                   criar →
                 </button>
@@ -218,7 +218,7 @@ function ActionButton({ disabled, onClick, children }: { disabled: boolean; onCl
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className="shrink-0 flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-500/15 border border-emerald-500/40 text-[10px] font-bold text-emerald-300 hover:bg-emerald-500/25 disabled:opacity-50 cursor-pointer"
+      className="shrink-0 flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-500/15 border border-emerald-500/40 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/25 disabled:opacity-50 cursor-pointer"
     >
       {children}
     </button>
@@ -228,7 +228,7 @@ function ActionButton({ disabled, onClick, children }: { disabled: boolean; onCl
 function Group({ title, tone, action, children }: { title: string; tone: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
     <div>
-      <div className={`flex items-center justify-between mb-1 text-[10px] font-bold uppercase tracking-wider font-mono ${tone}`}>
+      <div className={`flex items-center justify-between mb-1 text-[11px] font-semibold ${tone}`}>
         <span className="flex items-center gap-1"><AlertTriangle size={11} /> {title}</span>
         {action}
       </div>
@@ -242,7 +242,7 @@ function Row({ task, note, children }: { task: Task; note?: string; children?: R
     <div className="flex items-center gap-2 py-1.5">
       <div className="flex-1 min-w-0">
         <p className="text-[12px] text-slate-100 truncate" title={task.name}>{task.name}</p>
-        <p className="text-[10px] font-mono text-slate-500">
+        <p className="text-[11px] text-slate-500">
           {task.list} ·{" "}
           {task.rejeitada ? (
             <span className="px-1 rounded border border-rose-500/40 text-rose-300 bg-rose-500/10">rejeitada</span>

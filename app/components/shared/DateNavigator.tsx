@@ -37,7 +37,7 @@ export function DateNavigator({
 
   return (
     <div className="relative">
-      <div className="flex items-center gap-1.5 bg-[#070b14] border border-slate-800 p-1 rounded-2xl shadow-md">
+      <div className="flex items-center gap-1.5 bg-[#121214] border border-slate-800 p-1 rounded-lg shadow-md">
         
         {/* BOTÃO MÊS ANTERIOR */}
         <button
@@ -53,10 +53,10 @@ export function DateNavigator({
         <button
           type="button"
           onClick={() => setShowPicker(!showPicker)}
-          className="px-3 py-1 text-xs font-mono font-bold uppercase tracking-wider text-white hover:text-cyan-400 hover:bg-slate-800/40 rounded-xl transition-all cursor-pointer flex items-center gap-1.5"
+          className="px-3 py-1 text-xs font-semibold text-white hover:text-slate-300 hover:bg-slate-800/40 rounded-xl transition-all cursor-pointer flex items-center gap-1.5"
           title="Clique para escolher qualquer mês diretamente"
         >
-          <CalendarIcon size={12} className="text-cyan-400" />
+          <CalendarIcon size={12} className="text-slate-300" />
           <span>{MONTH_NAMES[selectedMonth]} / {selectedYear}</span>
         </button>
 
@@ -75,7 +75,7 @@ export function DateNavigator({
           <button
             type="button"
             onClick={() => handleQuickSelect(currentMonth, currentYear)}
-            className="ml-1 px-2.5 py-1 text-[10px] font-mono font-bold uppercase bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 hover:bg-cyan-500/25 rounded-xl transition-all cursor-pointer flex items-center gap-1 animate-pulse"
+            className="ml-1 px-2.5 py-1 text-[11px] font-semibold bg-slate-500/15 text-slate-300 border border-slate-500/30 hover:bg-slate-500/25 rounded-xl transition-all cursor-pointer flex items-center gap-1"
             title="Voltar para o mês atual"
           >
             <RotateCcw size={10} />
@@ -91,18 +91,18 @@ export function DateNavigator({
             className="fixed inset-0 z-40" 
             onClick={() => setShowPicker(false)} 
           />
-          <div className="absolute top-full mt-2 left-0 z-50 w-72 bg-[#0b101f] border border-slate-700/80 rounded-3xl p-4 shadow-2xl backdrop-blur-xl animate-in fade-in zoom-in-95">
+          <div className="absolute top-full mt-2 left-0 z-50 w-72 bg-[#161618] border border-slate-700/80 rounded-xl p-4 shadow-xl animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-800">
-              <span className="text-[10px] font-mono font-bold uppercase text-slate-400">Salto Rápido</span>
+              <span className="text-[11px] font-semibold text-slate-400">Salto Rápido</span>
               <div className="flex gap-1">
                 {years.map((y) => (
                   <button
                     key={y}
                     type="button"
                     onClick={() => onSelectMonthYear && onSelectMonthYear(selectedMonth, y)}
-                    className={`px-2 py-0.5 rounded-lg text-[10px] font-mono font-bold cursor-pointer transition-all ${
+                    className={`px-2 py-0.5 rounded-lg text-[11px] font-semibold cursor-pointer transition-all ${
                       selectedYear === y 
-                        ? "bg-cyan-500/20 text-cyan-300 border border-cyan-500/40" 
+                        ? "bg-slate-500/20 text-slate-300 border border-slate-500/40" 
                         : "text-slate-500 hover:text-white"
                     }`}
                   >
@@ -122,11 +122,11 @@ export function DateNavigator({
                     key={name}
                     type="button"
                     onClick={() => handleQuickSelect(i, selectedYear)}
-                    className={`py-2 px-1 text-center rounded-xl text-[11px] font-mono font-bold transition-all cursor-pointer ${
+                    className={`py-2 px-1 text-center rounded-xl text-[11px] font-semibold transition-all cursor-pointer ${
                       isSelected 
-                        ? "bg-blue-600 text-white shadow-md shadow-blue-600/30" 
+                        ? "bg-blue-600 text-white shadow-md " 
                         : isNow 
-                          ? "bg-slate-800/80 text-cyan-300 border border-cyan-500/40" 
+                          ? "bg-slate-800/80 text-slate-300 border border-slate-500/40" 
                           : "text-slate-400 hover:text-white hover:bg-slate-800/50"
                     }`}
                   >
