@@ -2,7 +2,8 @@
 
 // Lista: as tarefas agrupadas por etapa, uma linha cada.
 
-import { CheckCircle2, Circle } from "lucide-react";
+import { Archive, CheckCircle2, Circle, FolderOpen, MoreHorizontal, Pencil, Plus } from "lucide-react";
+import { Menu } from "./Menu";
 import type { KanbanColumn, KanbanCardData } from "../../types";
 import { isCardOverdue } from "../../types";
 import { useClickupLink } from "./clickupLinks";
@@ -12,9 +13,13 @@ interface KanbanTableViewProps {
   filteredCards: KanbanCardData[];
   onCardClick: (cardId: string) => void;
   onToggleComplete: (cardId: string) => void;
+  onAddCard: (columnId: string) => void;
+  onEditColumn: (col: KanbanColumn) => void;
+  onArchiveDone: () => void;
+  onOpenArchive: () => void;
 }
 
-export function KanbanTableView({ columns, filteredCards, onCardClick, onToggleComplete }: KanbanTableViewProps) {
+export function KanbanTableView({ columns, filteredCards, onCardClick, onToggleComplete, onAddCard, onEditColumn, onArchiveDone, onOpenArchive }: KanbanTableViewProps) {
   const visible = new Set(filteredCards.map((c) => c.id));
   const groups = columns
     .map((col) => ({ col, cards: col.cards.filter((c) => visible.has(c.id)) }))
@@ -25,9 +30,29 @@ export function KanbanTableView({ columns, filteredCards, onCardClick, onToggleC
       <div className="max-w-4xl mx-auto px-4 sm:px-8 py-5 space-y-7">
         {groups.map(({ col, cards }) => (
           <section key={col.id}>
-            <h2 className="pb-2 border-b border-slate-800 text-sm font-medium text-slate-200">
-              {col.title} <span className="text-slate-600">{cards.length}</span>
-            </h2>
+            <div className="flex items-center justify-between gap-2 pb-1 border-b border-slate-800">
+              <h2 className="text-sm font-medium text-slate-200">
+                {col.title} <span className="text-slate-600">{cards.length}</span>
+              </h2>
+              <Menu
+                title={`Ações de ${col.title}`}
+                trigger={
+                  <span className="flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-800 text-xs text-slate-400 hover:text-white hover:bg-slate-800">
+                    <MoreHorizontal size={14} /> Ações
+                  </span>
+                }
+                items={[
+                  { label: "Nova pendência aqui", icon: <Plus size={13} />, onSelect: () => onAddCard(col.id) },
+                  { label: "Renomear / tipo", icon: <Pencil size={13} />, onSelect: () => onEditColumn(col) },
+                  ...(col.isDone
+                    ? [
+                        { label: "Arquivar concluídos", icon: <Archive size={13} />, separator: true, onSelect: onArchiveDone },
+                        { label: "Ver arquivo", icon: <FolderOpen size={13} />, onSelect: onOpenArchive },
+                      ]
+                    : []),
+                ]}
+              />
+            </div>
             <ul className="divide-y divide-slate-800/60">
               {cards.map((card) => {
                 const late = isCardOverdue(card.dueDate, card.completed);

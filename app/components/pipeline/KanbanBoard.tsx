@@ -717,6 +717,10 @@ export function KanbanBoard({
           filteredCards={allFilteredCards}
           onCardClick={onCardClick}
           onToggleComplete={(cardId: string) => { void onToggleComplete(cardId); }}
+          onAddCard={onOpenCreateInColumn}
+          onEditColumn={(col) => { setEditingColumn(col); setIsColumnModalOpen(true); }}
+          onArchiveDone={() => setConfirmArchive(true)}
+          onOpenArchive={() => setArchiveOpen(true)}
         />
       ) : (
         <div
