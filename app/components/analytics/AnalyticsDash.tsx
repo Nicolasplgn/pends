@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { Module, Project } from "@prisma/client";
+import type { Module } from "@prisma/client";
 import { FileText, Circle, CheckCircle2 } from "lucide-react";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 import { CHART, axisProps, tooltipProps } from "../shared/chart";
@@ -12,7 +12,6 @@ import { ExecutiveReportModal } from "./ExecutiveReportModal";
 import { DateNavigator } from "../shared/DateNavigator";
 import { PulseChart } from "./PulseChart";
 import { ModulesPanel } from "./ModulesPanel";
-import { EuPanel } from "./EuPanel";
 
 interface AnalyticsDashProps {
   stats: DashboardStats | null;
@@ -28,17 +27,13 @@ interface AnalyticsDashProps {
   onOpenFinances: () => void;
   onCardClick?: (cardId: string) => void;
   onGoToPipeline: (modId: string) => void;
-  projects?: Project[];
-  /** Abre o Pipeline filtrado por um projeto (usado pela seção do conector Eu) */
-  onFilterProject?: (projectId: string) => void;
 }
 
-type AbaPainel = "resumo" | "modulos" | "pipeline" | "eu";
+type AbaPainel = "resumo" | "modulos" | "pipeline";
 const ABAS: { id: AbaPainel; label: string }[] = [
   { id: "resumo", label: "Resumo" },
   { id: "modulos", label: "Módulos" },
   { id: "pipeline", label: "Tarefas" },
-  { id: "eu", label: "Eu" },
 ];
 
 // Helper: Calcula a diferença exata em dias
@@ -66,8 +61,6 @@ export function AnalyticsDash({
   onOpenFinances,
   onCardClick,
   onGoToPipeline,
-  projects = [],
-  onFilterProject,
 }: AnalyticsDashProps) {
   const [showReportModal, setShowReportModal] = useState(false);
   // Aba do painel, lembrada entre visitas
@@ -255,7 +248,6 @@ export function AnalyticsDash({
           />
         )}
 
-        {aba === "eu" && <EuPanel columns={columns} projects={projects} onFilterProject={(id) => onFilterProject?.(id)} />}
 
         {aba === "pipeline" && (
           <>

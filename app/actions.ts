@@ -256,12 +256,6 @@ export async function getDashboardStats() {
   return { total, completed, archived, inProgress, todo, urgent, overdue, completionRate, moduleMetrics, upcomingDeadlines, archivedByMonth };
 }
 
-/** Seção "Eu" do Analytics: resumo do conector pessoal (cache de 5 min, nunca lança erro). */
-export async function getEuResumo() {
-  await requireAuth();
-  return obterResumoEu();
-}
-
 /** Data da entrega ao Sirlovani com a mesma ficha desta pendência (ou null). */
 export async function getEntregaDaFicha(cardId: string) {
   await requireAuth();
