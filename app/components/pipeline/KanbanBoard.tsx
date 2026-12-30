@@ -81,16 +81,16 @@ export function KanbanBoard({
   // Lembra a densidade escolhida entre sessões (o board só monta no cliente, após login)
   const [viewDensity, setViewDensity] = useState<"compact" | "detailed" | "table">(() => {
     try {
-      const saved = typeof window !== "undefined" ? localStorage.getItem("pends:tarefasVista") : null;
+      const saved = typeof window !== "undefined" ? localStorage.getItem("pends:kanbanDensity") : null;
       if (saved === "compact" || saved === "detailed" || saved === "table") return saved;
     } catch {}
-    return "table";
+    return "compact";
   });
   const searchRef = useRef<HTMLInputElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    try { localStorage.setItem("pends:tarefasVista", viewDensity); } catch {}
+    try { localStorage.setItem("pends:kanbanDensity", viewDensity); } catch {}
   }, [viewDensity]);
 
   // MODAIS
