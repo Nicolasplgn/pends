@@ -13,6 +13,14 @@ const TIMEOUT_MS = 25000;
 /** Ação no histórico. Não pode ser "ClickUp" nem "Movimento": a detecção de "reaberta" lê a última dessas. */
 export const ACAO_COMENTARIO = "Comentário";
 
+// Cara de senha, token ou chave: não vai para um comentário que a equipe vê (não pega toda senha)
+const SEGREDO = [
+  /(senha|password|passwd|token|secret|api[_-]?key)\s*[:=]\s*\S/i,
+  /\b(sk|pk|rk)[-_][A-Za-z0-9_-]{16,}/,
+  /\b(ghp|gho|github_pat)_[A-Za-z0-9_]{20,}/,
+  /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/,
+];
+
 const previaSchema = z.object({
   previa: z.literal(true),
   tarefa: z.string(),
@@ -55,6 +63,7 @@ export async function comentarClickup(i: ComentarioInput, deps: ComentarioDeps =
   const texto = i.texto.replace(/\r\n/g, "\n").trim();
   if (!texto) return { kind: "erro", erro: "Escreva o texto do comentário." };
   if (texto.length > MAX_COMENTARIO) return { kind: "erro", erro: `Comentário longo demais (máximo ${MAX_COMENTARIO} caracteres).` };
+  if (SEGREDO.some((r) => r.test(texto))) return { kind: "erro", erro: "O texto parece ter senha, token ou chave: tire antes de comentar no ClickUp." };
   if (i.confirmar && !i.tokenPrevia) return { kind: "erro", erro: "Faça a prévia antes de publicar (falta o token_previa)." };
 
   // O link vem sempre da ficha gravada, nunca de quem chama
