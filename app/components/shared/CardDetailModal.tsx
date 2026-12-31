@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import type { Module, Project } from "@prisma/client";
 import { CardPlanning } from "./CardPlanning";
+import { ClickupComment } from "./ClickupComment";
+import { clickupLinkFrom } from "../../../lib/pends/clickup-text";
 import { 
   AlertTriangle, Trash2, X, AlignLeft, MessageSquare, Send, Pencil
 } from "lucide-react";
@@ -333,6 +335,23 @@ export function CardDetailModal({
                 onChange={(e) => setDesc(e.target.value)}
                 onBlur={() => { void handleSave(); }}
               />
+              {cardId && clickupLinkFrom(desc) && (
+                <div className="mt-2">
+                  <ClickupComment
+                    key={cardId}
+                    cardId={cardId}
+                    descricao={desc}
+                    onPublished={(nota) => {
+                      // a nota já foi gravada no servidor: entra aqui também, senão o próximo salvar a apagaria
+                      if (!nota) return;
+                      const juntar = (d: string) => [d.replace(/\s+$/, ""), nota].filter(Boolean).join("\n");
+                      setDesc(juntar);
+                      setData((d) => (d ? { ...d, description: juntar(d.description ?? "") } : d));
+                      onReload();
+                    }}
+                  />
+                </div>
+              )}
             </div>
 
             <div className="border-t border-slate-800/80 pt-4">
