@@ -9,6 +9,9 @@
 import { getVercelOidcToken } from "@vercel/oidc";
 import { prisma } from "../prisma";
 import { clickupRejected } from "./clickup-status";
+import { clickupLinkFrom } from "./clickup-text";
+
+export { clickupLinkFrom };
 
 const EU_STATUS_URL = "https://eu-mcp.vercel.app/api/clickup/status";
 const TIMEOUT_MS = 15000;
@@ -20,12 +23,6 @@ const MODULO_TRABALHO = "Trabalho";
 export function isAguardandoConfirmacao(stageTitle: string) {
   const t = stageTitle.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
   return /aguardando\s+confirma/.test(t);
-}
-
-/** Primeiro link de tarefa do ClickUp na descrição (https://app.clickup.com/t/<id> ou /t/<time>/<id>). */
-export function clickupLinkFrom(description: string | null | undefined) {
-  const m = description?.match(/https?:\/\/app\.clickup\.com\/t\/[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)?/);
-  return m?.[0] ?? null;
 }
 
 /** Resposta do Eu, já normalizada. */
@@ -123,21 +120,33 @@ export async function syncClickupOnStageEntry(i: SyncInput, deps: SyncDeps): Pro
   return { feito: true, resultado, nota };
 }
 
-/** POST no Eu com o token OIDC da Vercel (igual a /api/clickup). */
-export async function callEuClickupStatus(tarefa: string, status: string): Promise<EuStatusResult> {
-  if (process.env.VERCEL !== "1" && !process.env.VERCEL_OIDC_TOKEN) {
-    return { kind: "falha", erro: "sem VERCEL_OIDC_TOKEN neste ambiente" };
-  }
+/** Neste ambiente não há token OIDC: o Eu nem chega a ser chamado. */
+export class SemOidcError extends Error {}
+
+/** POST no Eu com o token OIDC da Vercel (igual a /api/clickup). Lança em falta de token, rede ou tempo. */
+export async function postEu(url: string, corpo: unknown, timeoutMs: number): Promise<{ status: number; body: unknown }> {
+  if (process.env.VERCEL !== "1" && !process.env.VERCEL_OIDC_TOKEN) throw new SemOidcError("sem VERCEL_OIDC_TOKEN neste ambiente");
+  let token: string;
   try {
-    const token = await getVercelOidcToken();
-    const res = await fetch(EU_STATUS_URL, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ tarefa, status }),
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-      cache: "no-store",
-    });
-    const body = (await res.json().catch(() => ({}))) as { erro?: unknown; ja_estava?: unknown; para?: unknown };
+    token = await getVercelOidcToken();
+  } catch (e) {
+    throw new SemOidcError(e instanceof Error ? e.message : "sem token OIDC");
+  }
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify(corpo),
+    signal: AbortSignal.timeout(timeoutMs),
+    cache: "no-store",
+  });
+  return { status: res.status, body: await res.json().catch(() => ({})) };
+}
+
+/** Pede ao Eu para mudar o status da tarefa. */
+export async function callEuClickupStatus(tarefa: string, status: string): Promise<EuStatusResult> {
+  try {
+    const res = await postEu(EU_STATUS_URL, { tarefa, status }, TIMEOUT_MS);
+    const body = res.body as { erro?: unknown; ja_estava?: unknown; para?: unknown };
     const erro = typeof body.erro === "string" ? body.erro : `o Eu respondeu ${res.status}`;
     if (res.status === 200) return { kind: "ok", jaEstava: body.ja_estava === true, para: typeof body.para === "string" ? clean(body.para) : status };
     if (res.status === 409) return { kind: "recusado", erro };
@@ -150,13 +159,13 @@ export async function callEuClickupStatus(tarefa: string, status: string): Promi
 }
 
 /** Acrescenta a linha no fim da descrição (como a `nota` do MCP) e registra no histórico. */
-async function appendNote(cardId: string, line: string) {
+export async function appendNote(cardId: string, line: string, action = "ClickUp") {
   const cur = await prisma.card.findUnique({ where: { id: cardId }, select: { description: true } });
   if (!cur) return;
   const description = [(cur.description ?? "").replace(/\s+$/, ""), line].filter(Boolean).join("\n");
   await prisma.card.update({
     where: { id: cardId },
-    data: { description, history: { create: { action: "ClickUp", details: line, user: "Pends" } } },
+    data: { description, history: { create: { action, details: line, user: "Pends" } } },
   });
 }
 

@@ -14,6 +14,7 @@ import { lerCsvDeSenhas } from "../lib/cofre/csv";
 import { emitirReauth, encerrarReauth, reauthAte } from "../lib/cofre/reauth";
 import { invoiceDueDate, invoiceFor, invoiceClosingDate, monthKey } from "../lib/invoice";
 import { afterStageChange } from "../lib/pends/clickup-sync";
+import { comentarClickup } from "../lib/pends/clickup-comment";
 import {
   CURRENT_USER, parseLocalDateToMidday, round2, safeYearMonth, monthRange, todayMidday,
   stripInstallmentSuffix, txInclude, spawnDueRoutines, placeOnInvoice, cardFor,
@@ -265,6 +266,19 @@ export async function getEntregaDaFicha(cardId: string) {
   const ficha = norm(cardId.substring(0, 6));
   // a lista vem da mais nova para a mais antiga
   return res.dados.entregas.find((e) => e.ficha && norm(e.ficha) === ficha)?.quando ?? null;
+}
+
+/** Comentar a explicação da ficha na tarefa do ClickUp: primeiro a prévia, depois publicar. */
+export async function previaComentarioClickup(cardId: string, texto: string) {
+  await requireAuth();
+  return comentarClickup({ cardId, texto: String(texto), confirmar: false });
+}
+
+export async function publicarComentarioClickup(cardId: string, texto: string, tokenPrevia: string) {
+  await requireAuth();
+  const r = await comentarClickup({ cardId, texto: String(texto), confirmar: true, tokenPrevia });
+  if (r.kind === "publicado" && r.nota) revalidatePath("/");
+  return r;
 }
 
 // ==========================================
