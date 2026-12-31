@@ -82,6 +82,15 @@ test("tempo estourado, 502 ou resposta estranha ao confirmar ficam incertos, sem
   }
 });
 
+test("403 (preview ou PC: só a produção escreve) mostra o erro do Eu, sem incerto nem nota", async () => {
+  const erro = "Só a versão de produção pode escrever no ClickUp.";
+  for (const i of [previa, confirma]) {
+    const { deps, notas } = fakeDeps({ status: 403, body: { erro } });
+    assert.deepEqual(await comentarClickup(i, deps), { kind: "erro", erro });
+    assert.equal(notas.length, 0);
+  }
+});
+
 test("sem OIDC é erro claro, não incerto", async () => {
   const r = await comentarClickup(confirma, fakeDeps(new SemOidcError("sem VERCEL_OIDC_TOKEN neste ambiente")).deps);
   assert.deepEqual(r, { kind: "erro", erro: "sem VERCEL_OIDC_TOKEN neste ambiente" });
@@ -104,6 +113,15 @@ test("nota que falha depois de publicar não vira erro de publicação", async (
   };
   const r = await comentarClickup(confirma, deps);
   assert.equal(r.kind === "publicado" && r.notaFalhou, true);
+});
+
+test("texto com cara de senha, token ou chave nem chega ao Eu", async () => {
+  const { deps, posts } = fakeDeps({ status: 200, body: PREVIA });
+  for (const texto of ["senha: abc123", "Token=xyz", "chave sk-abcdefghij1234567890", "eyJhbGciOiJIUzI1.eyJzdWIiOiIxMjM0"]) {
+    assert.equal((await comentarClickup({ ...previa, texto }, deps)).kind, "erro", texto);
+  }
+  assert.equal(posts.length, 0);
+  assert.equal((await comentarClickup({ ...previa, texto: "o campo senha ficou obrigatório" }, deps)).kind, "previa");
 });
 
 test("sugestão só com as linhas datadas de explicação", () => {

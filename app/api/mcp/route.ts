@@ -167,7 +167,8 @@ const handler = createMcpHandler(
           confirmar: z.boolean().default(false).describe("false = só prévia (padrão); true = publica, só com o OK do usuário"),
           token_previa: z.string().max(500).optional().describe("o token_previa devolvido pela prévia; obrigatório com confirmar=true"),
         }),
-        annotations: { destructiveHint: false, idempotentHint: true },
+        // escreve fora do Pends, onde a equipe vê: o app do usuário deve pedir confirmação
+        annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: true },
       },
       async ({ id, texto, confirmar, token_previa }) => {
         try {
